@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "antigravity": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["C:/Users/akash/OneDrive/Desktop/learning antigravity and game creation/antigravity-bridge/server.mjs"]
+    }
+  }
+}
