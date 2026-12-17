@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>InfraSkin · Giving Infrastructure a Nervous System — Nerve Net</title>
+<style>
+  :root {
+    --bg-top: #F4EFE6;
+    --bg-bot: #E9E1D3;
+    --ink: #2A2724;
+    --ink-soft: #5B544D;
+    --amber: #C8913A;
+    --amber-soft: rgba(200, 145, 58, 0.14);
+    --green: #3FA66B;
+    --status-amber: #E3A23B;
+    --red: #D9473F;
+    --card: rgba(248, 244, 236, 0.90);
+    --border: rgba(42, 39, 36, 0.15);
+    --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--font);
+    color: var(--ink);
+    background: linear-gradient(155deg, var(--bg-top) 0%, var(--bg-bot) 100%);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Loading screen */
+  #loader {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: linear-gradient(155deg, var(--bg-top) 0%, var(--bg-bot) 100%);
+    transition: opacity 0.45s ease, visibility 0.45s ease;
+  }
+  #loader.done {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .loader-ring {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(42, 39, 36, 0.15);
+    border-top-color: var(--amber);
+    animation: spin 0.9s linear infinite;
+  }
+  .loader-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .loader-sub {
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Full-screen WebGL Canvas & CSS2D Layer */
+  #stage {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+    cursor: grab;
+    touch-action: none;
+  }
+  #stage:active { cursor: grabbing; }
+
+  #labels-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .chip-label {
+    pointer-events: auto;
+    font-family: var(--font);
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+    background: rgba(249, 245, 238, 0.94);
+    border: 1px solid rgba(42, 39, 36, 0.25);
+    border-radius: 999px;
+    padding: 4px 10px;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(42, 39, 36, 0.12);
+    transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    white-space: nowrap;
+  }
+  .chip-label:hover {
+    transform: translateY(-1px);
+    border-color: var(--amber);
+  }
+  .chip-label.active {
+    background: var(--ink);
+    color: #F8F4EC;
+    border-color: var(--ink);
+  }
+
+  .arch-tag {
+    font-family: var(--font);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink);
+    background: rgba(248, 244, 236, 0.92);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(42, 39, 36, 0.08);
+  }
+
+  /* Top Header Bar */
+  header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    pointer-events: none;
+  }
+  .brand {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--card);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 13px;
+  }
+  .brand-name {
+    font-weight: 750;
+    font-size: 15px;
+    letter-spacing: -0.02em;
+  }
+  .brand-team {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--amber);
+    border-left: 1px solid var(--border);
+    padding-left: 10px;
+  }
+
+  .header-right {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .hud-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--card);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+  .hud-btn {
+    background: var(--card);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--ink);
+    font: 650 12px/1 var(--font);
+    padding: 8px 10px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .hud-btn:hover { background: #fff; border-color: var(--amber); }
+
+  /* Side Editorial Panel */
+  #panel {
+    position: fixed;
+    top: 72px;
+    left: 24px;
+    bottom: 72px;
+    width: min(392px, calc(100vw - 48px));
+    z-index: 9;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    pointer-events: none;
+  }
+
+  .panel-card {
+    pointer-events: auto;
+    background: var(--card);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--amber);
+    border-radius: 10px;
+    padding: 20px 22px;
+    box-shadow: 0 12px 34px rgba(42, 39, 36, 0.08);
+    max-height: 100%;
+    overflow-y: auto;
+    transition: opacity 0.28s ease, transform 0.28s ease;
+  }
+  .panel-card.fading {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  .eyebrow {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin: 0 0 6px;
+  }
+  .panel-title {
+    margin: 0 0 6px;
+    font-size: clamp(1.45rem, 2.2vw, 1.95rem);
+    font-weight: 760;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+  }
+  .panel-tagline {
+    margin: 0 0 10px;
+    font-size: 13.5px;
+    font-weight: 620;
+    color: var(--ink);
+  }
+  .panel-body {
+    margin: 0 0 14px;
+    font-size: 13px;
+    line-height: 1.52;
+    color: var(--ink-soft);
+  }
+
+  /* Reusable interactive elements inside panel */
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .btn {
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 650;
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.65);
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn:hover { border-color: var(--ink); background: #fff; }
+  .btn.primary {
+    background: var(--ink);
+    color: #F7F3EA;
+    border-color: var(--ink);
+  }
+  .btn.primary:hover { background: #3D3833; }
+  .btn.amber {
+    background: var(--amber);
+    color: #fff;
+    border-color: var(--amber);
+  }
+  .btn.danger {
+    background: var(--red);
+    color: #fff;
+    border-color: var(--red);
+  }
+  .btn.active {
+    background: var(--ink);
+    color: #F7F3EA;
+    border-color: var(--ink);
+  }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .stat-box {
+    background: rgba(255, 255, 255, 0.56);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 10px;
+  }
+  .stat-val {
+    font-size: 15px;
+    font-weight: 760;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .stat-val.big { font-size: 20px; color: var(--amber); }
+  .stat-lbl {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    margin-top: 2px;
+  }
+
+  .spec-card {
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--amber);
+    border-radius: 7px;
+    padding: 11px 12px;
+    margin-top: 4px;
+  }
+  .spec-name { font-size: 13.5px; font-weight: 720; margin-bottom: 3px; }
+  .spec-role { font-size: 12px; color: var(--ink); margin-bottom: 5px; line-height: 1.4; }
+  .spec-meta { font-family: var(--mono); font-size: 11px; color: var(--ink-soft); }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 750;
+    letter-spacing: 0.04em;
+    padding: 5px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .badge .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .badge.green { background: rgba(63, 166, 107, 0.16); color: #247849; }
+  .badge.amber { background: rgba(227, 162, 59, 0.22); color: #9a630a; }
+  .badge.red { background: rgba(217, 71, 63, 0.18); color: #a8251e; }
+
+  .toast-msg {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: rgba(42, 39, 36, 0.07);
+    border-left: 3px solid var(--amber);
+    margin-bottom: 8px;
+  }
+  .step-flow {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin: 8px 0 10px;
+  }
+  .step-cell {
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 6px;
+    text-align: center;
+    font-size: 10.5px;
+    font-weight: 650;
+  }
+  .step-cell b { display: block; color: var(--amber); font-size: 11px; margin-bottom: 2px; }
+
+  /* District risk list */
+  .risk-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 230px;
+    overflow-y: auto;
+    padding-right: 3px;
+  }
+  .risk-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.62);
+    cursor: pointer;
+    font-family: var(--font);
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .risk-item:hover, .risk-item.active {
+    border-color: var(--ink);
+    background: #fff;
+  }
+  .risk-name { font-size: 12px; font-weight: 680; color: var(--ink); }
+  .risk-issue { font-size: 10.5px; color: var(--ink-soft); margin-top: 1px; }
+  .risk-score {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .risk-score.red { background: rgba(217, 71, 63, 0.16); color: #a8251e; }
+  .risk-score.amber { background: rgba(227, 162, 59, 0.2); color: #8c5a08; }
+  .risk-score.green { background: rgba(63, 166, 107, 0.16); color: #247849; }
+
+  /* Team & roadmap */
+  .team-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+  .team-card {
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 9px;
+  }
+  .team-card b { display: block; font-size: 12px; }
+  .team-card span { font-size: 10.5px; color: var(--ink-soft); }
+  .roadmap { display: flex; flex-direction: column; gap: 5px; }
+  .road-item {
+    font-size: 11.5px;
+    padding: 6px 8px;
+    border-left: 2px solid var(--amber);
+    background: rgba(255, 255, 255, 0.45);
+    border-radius: 0 5px 5px 0;
+  }
+  .road-item b { color: var(--ink); }
+
+  /* School Live Corner Dashboard Overlay */
+  #school-dashboard {
+    position: fixed;
+    top: 72px;
+    right: 24px;
+    width: 248px;
+    z-index: 9;
+    background: var(--card);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 13px;
+    box-shadow: 0 10px 26px rgba(42, 39, 36, 0.08);
+    display: none;
+  }
+  #school-dashboard.visible { display: block; }
+  .dash-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10.5px;
+    font-weight: 750;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+  }
+  .dash-rows { display: grid; gap: 5px; }
+  .dash-row {
+    display: grid;
+    grid-template-columns: 10px 1fr 64px 40px;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    padding: 3px 5px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.55);
+  }
+  .dash-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dash-dot.green { background: var(--green); }
+  .dash-dot.amber { background: var(--status-amber); }
+  .dash-dot.red { background: var(--red); }
+  .dash-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dash-val { font-family: var(--mono); font-size: 10.5px; text-align: right; font-weight: 700; }
+
+  /* Slide-in Phone SMS Mockup (Monsoon Seepage) */
+  #sms-phone {
+    position: fixed;
+    right: 24px;
+    bottom: 78px;
+    width: 268px;
+    z-index: 10;
+    background: #23201E;
+    color: #F4EFE6;
+    border-radius: 16px;
+    padding: 13px 14px;
+    border: 2px solid var(--amber);
+    box-shadow: 0 18px 40px rgba(24, 20, 16, 0.35);
+    transform: translateX(320px);
+    opacity: 0;
+    transition: transform 0.35s cubic-bezier(0.2, 0.85, 0.3, 1), opacity 0.3s ease;
+    pointer-events: none;
+  }
+  #sms-phone.visible {
+    transform: translateX(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .sms-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--status-amber);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .sms-bubble {
+    background: rgba(217, 71, 63, 0.2);
+    border-left: 3px solid var(--red);
+    padding: 8px 9px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    line-height: 1.4;
+    margin-bottom: 6px;
+  }
+  .sms-local {
+    font-size: 11px;
+    color: #DFD7C8;
+    line-height: 1.4;
+    border-top: 1px solid rgba(255,255,255,0.12);
+    padding-top: 6px;
+  }
+
+  /* Bottom Slim Chapter Navigation */
+  #chapter-nav {
+    position: fixed;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--card);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 8px;
+    box-shadow: 0 8px 26px rgba(42, 39, 36, 0.1);
+    max-width: calc(100vw - 24px);
+  }
+  .nav-arrow {
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: 700 13px/1 var(--font);
+    padding: 7px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .nav-arrow:hover:not(:disabled) { background: rgba(42, 39, 36, 0.08); }
+  .nav-arrow:disabled { opacity: 0.3; cursor: default; }
+
+  .nav-dots {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav-dots::-webkit-scrollbar { display: none; }
+  .nav-dot {
+    border: 0;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 650;
+    padding: 6px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .nav-dot:hover { background: rgba(42, 39, 36, 0.08); color: var(--ink); }
+  .nav-dot.active {
+    background: var(--ink);
+    color: #F7F3EA;
+  }
+  .nav-dot .dot-label { display: none; margin-left: 4px; font-family: var(--font); }
+  @media (min-width: 1120px) {
+    .nav-dot.active .dot-label { display: inline; }
+  }
+
+  /* Responsive: Mobile (375x812) & Small Screens */
+  @media (max-width: 820px) {
+    header { padding: 10px 12px; }
+    .brand { padding: 6px 10px; gap: 7px; }
+    .brand-team { display: none; }
+    .hud-pill.hint { display: none; }
+
+    #panel {
+      top: auto;
+      left: 10px;
+      right: 10px;
+      bottom: 62px;
+      width: auto;
+      max-height: 42vh;
+    }
+    .panel-card { padding: 14px 15px; }
+    .panel-title { font-size: 1.3rem; }
+    .panel-body { font-size: 12px; margin-bottom: 10px; }
+
+    #school-dashboard {
+      top: 56px;
+      right: 10px;
+      width: 185px;
+      padding: 8px 9px;
+    }
+    .dash-row { grid-template-columns: 8px 1fr 38px; }
+    .dash-row svg { display: none; }
+
+    #sms-phone {
+      right: 10px;
+      bottom: auto;
+      top: 56px;
+      width: 225px;
+    }
+
+    #chapter-nav { bottom: 10px; padding: 4px 6px; }
+    .nav-dot { padding: 5px 6px; font-size: 10.5px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+  <div id="loader" role="status" aria-live="polite">
+    <div class="loader-ring"></div>
+    <div class="loader-title">InfraSkin · Nerve Net</div>
+    <div class="loader-sub">Initializing 3D architectural telemetry…</div>
+  </div>
+
+  <canvas id="stage" aria-label="Interactive 3D InfraSkin showcase. Drag to rotate, pinch or use +/- to zoom, and use Prev/Next, arrow keys, or scroll wheel to change chapters."></canvas>
+  <div id="labels-layer"></div>
+
+  <header>
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="16" rx="4" stroke="#2A2724" stroke-width="2"/>
+        <path d="M7 13L10 9L13 15L16 11L18 13" stroke="#C8913A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-name">InfraSkin</span>
+      <span class="brand-team">Nerve Net</span>
+    </div>
+    <div class="header-right">
+      <div class="hud-pill hint">Drag orbit · Scroll chapter · Ctrl+scroll zoom</div>
+      <div class="hud-pill" id="chapter-counter">01 / 10</div>
+      <button type="button" class="hud-btn" id="zoom-in" title="Zoom in">+</button>
+      <button type="button" class="hud-btn" id="zoom-out" title="Zoom out">−</button>
+      <button type="button" class="hud-btn" id="cam-reset" title="Reset camera">Reset</button>
+    </div>
+  </header>
+
+  <aside id="panel" aria-live="polite">
+    <div class="panel-card" id="panel-card">
+      <p class="eyebrow" id="ch-eyebrow"></p>
+      <h1 class="panel-title" id="ch-title"></h1>
+      <p class="panel-tagline" id="ch-tagline"></p>
+      <p class="panel-body" id="ch-body"></p>
+      <div id="ch-controls"></div>
+    </div>
+  </aside>
+
+  <aside id="school-dashboard" aria-label="Live 8-node school telemetry dashboard">
+    <div class="dash-hdr">
+      <span>Live Node Telemetry</span>
+      <span style="color:var(--green)">8 / 8 ONLINE</span>
+    </div>
+    <div class="dash-rows" id="dash-rows"></div>
+  </aside>
+
+  <aside id="sms-phone" aria-label="Local language SMS alert preview">
+    <div class="sms-head"><span>WhatsApp / SMS Alert</span><span>45s Trigger</span></div>
+    <div class="sms-bubble" id="sms-en"></div>
+    <div class="sms-local" id="sms-local"></div>
+  </aside>
+
+  <nav id="chapter-nav" aria-label="Experience chapters">
+    <button type="button" class="nav-arrow" id="prev-ch" aria-label="Previous chapter">← Prev</button>
+    <div class="nav-dots" id="nav-dots"></div>
+    <button type="button" class="nav-arrow" id="next-ch" aria-label="Next chapter">Next →</button>
+  </nav>
+
+  <script type="module">__JS__</script>
+</body>
+</html>
