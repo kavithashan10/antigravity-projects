@@ -11,23 +11,25 @@ const C = { aubergine: '#200e28', fold: '#6e4b84', lilac: '#b697cd', pale: '#ecd
 
 /* ---------- The story: one pose per scroll step ---------- */
 // x/y/s place the door (m* on narrow screens). flow = coins streaming through, coin = the single coin under check.
-const base = { x: 2.35, y: -0.05, s: 1.22, mx: 0, my: 1.3, ms: 0.66, yaw: 0.92, tilt: 0.24, spread: 0, open: 0, twist: 0, flow: 0, coin: 0, coinZ: -2.1, msg: 0, rain: 0, bank: 0, lay: 0, phone: 0, bg: C.lilac, dark: 0 };
+const base = { x: 2.35, y: -0.05, s: 1.22, mx: 0, my: 1.3, ms: 0.66, yaw: 0.92, tilt: 0.24, spread: 0, open: 0, twist: 0, flow: 0, coin: 0, coinZ: -2.1, msg: 0, rain: 0, bank: 0, lay: 0, phone: 0, zoom: 0, bg: C.lilac, dark: 0 };
 const pose = (o) => ({ ...base, ...o });
 const layer = { spread: 0.66, lay: 1, yaw: 0.88, tilt: 0.28, s: 0.94, x: 2.95, ms: 0.5, my: 1.65 };
 const verdict = { x: 1.5, y: 0.3, s: 1.08, my: 0.95, ms: 0.62, yaw: 0.98, tilt: 0.22 };
 const POSES = [
   pose({ flow: 1, yaw: 0.7, x: 2.5 }),
-  pose({ msg: 1, bg: C.aubergine, dark: 1, x: 7.5, y: 1, s: 0.5, mx: 4, ms: 0.3 }),
-  pose({ rain: 1, bg: C.aubergine, dark: 1, x: 7.5, y: -1, s: 0.4, mx: 4, ms: 0.3 }),
-  pose({ bank: 1, flow: 1, x: 0, y: -1.15, s: 0.74, my: -0.75, ms: 0.34, yaw: 1.12, tilt: 0.2, bg: '#c9b0db' }),
+  pose({ msg: 1, bg: C.aubergine, dark: 1, x: 0, y: 0, mx: 0, my: 0, ms: 1, yaw: 0, tilt: 0, open: 1.25, zoom: 1 }),
+  pose({ rain: 1, bg: C.aubergine, dark: 1, x: 0, y: 6.4, s: 0.74, my: 5.2, ms: 0.34, yaw: 1.12, tilt: 0.04 }),
+  pose({ bank: 1, flow: 1, x: 0, y: -1.15, s: 0.74, my: -0.75, ms: 0.34, yaw: 1.12, tilt: 0.04, bg: '#c9b0db' }),
   pose(layer), pose(layer), pose(layer), pose(layer),
   pose({ ...verdict, flow: 1, bg: '#35b36b' }),
   pose({ ...verdict, coin: 1, open: 0.05, bg: '#f6bd2c' }),
   pose({ ...verdict, coin: 1, coinZ: -1.75, bg: C.red, dark: 1 }),
-  pose({ ...verdict, coin: 1, coinZ: -2.6, twist: 1, bg: '#8a1450', dark: 1 }),
-  pose({ phone: 1, x: 4.45, y: 0, s: 0.6, mx: 0.98, my: 1.35, ms: 0.3, yaw: 1.05, bg: C.pale }),
-  pose({ yaw: 0, tilt: 0, s: 1.28, x: 2.8, ms: 0.7 }),
+  pose({ ...verdict, coin: 1, coinZ: -2.2, twist: 1, bg: '#8a1450', dark: 1 }),
+  pose({ phone: 1, x: 4.35, y: 0, s: 0.8, mx: 0.88, my: 1.3, ms: 0.4, yaw: 0.95, bg: C.pale }),
+  pose({ yaw: Math.PI * 2, tilt: 0, s: 1.28, x: 2.8, ms: 0.7 }),
 ];
+// The door is four slabs deep; a coin meets the back one first.
+const slabOf = (question) => 3 - question;
 const LAYERS = 4, ANSWERS = 8, BETWEEN = 3, SCAM = 1, PRIVACY = 12;
 
 /* ---------- Scroll position -> story position ---------- */
@@ -54,14 +56,21 @@ picks.forEach((b, i) => b.addEventListener('click', () => goTo(ANSWERS + i)));
 questions.forEach((li, i) => li.firstElementChild.addEventListener('click', () => goTo(LAYERS + i)));
 $('#again').addEventListener('click', () => goTo(0));
 
+const leaving = [['#top', 0], ['#scam', 1], ['#cost', 2], ['#between', 3], ['#privacy', 12]].map(([id, at]) => [$(`${id} .copy`), at]);
 const colors = POSES.map((p) => new THREE.Color(p.bg));
 const mixed = new THREE.Color();
 let active = -1;
 let onStep = () => {};
+const doorAt = { x: innerWidth / 2, y: innerHeight / 2 };
 function paintPage(p) {
   const i = Math.floor(p), j = Math.min(i + 1, POSES.length - 1), f = smoothstep(p - i, 0.42, 0.58);
-  document.body.style.backgroundColor = mixed.copy(colors[i]).lerp(colors[j], f).getStyle();
+  const burst = i >= LAYERS + 3, flood = $('#flood').style;
+  document.body.style.backgroundColor = mixed.copy(colors[i]).lerp(colors[j], burst ? 0 : f).getStyle();
+  flood.backgroundColor = colors[j].getStyle();
+  flood.clipPath = burst ? `circle(${smoothstep(p - i, 0.3, 0.72) * 125}vmax at ${doorAt.x}px ${doorAt.y}px)` : 'circle(0)';
   document.documentElement.style.setProperty('--ink', (f > 0.5 ? POSES[j] : POSES[i]).dark ? '#f7effc' : C.aubergine);
+  // Each scene's words step aside before the next scene arrives.
+  for (const [el, at] of leaving) el.style.opacity = 1 - smoothstep(p - at, 0.22, 0.45);
   const now = Math.round(p);
   if (now === active) return;
   active = now;
@@ -115,10 +124,11 @@ function world() {
   const sun = new THREE.DirectionalLight('#fff6ea', 2.6);
   sun.position.set(-4, 6.5, 8);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 6, bottom: -6, near: 1, far: 24 });
+  sun.shadow.mapSize.setScalar(innerWidth < 820 ? 1024 : 2048);
+  Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 8, bottom: -8, near: 1, far: 28 });
   sun.shadow.radius = 9; sun.shadow.blurSamples = 8; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
   scene.add(sun, new THREE.AmbientLight('#e9d8ff', 0.5));
+  const rim = new THREE.DirectionalLight('#d9b8ff', 0); rim.position.set(5, 4, -5); scene.add(rim); // lifts edges off the dark scenes
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), new THREE.ShadowMaterial({ color: '#150619', opacity: 0.3 }));
   wall.position.z = -5; wall.receiveShadow = true;
   scene.add(wall);
@@ -164,7 +174,7 @@ function world() {
 
   const rig = new THREE.Group(); scene.add(rig);
   const slabTints = [C.aubergine, '#4a2a5c', '#7d5894', '#a883bf'].map((c) => new THREE.Color(c));
-  const lit = new THREE.Color('#fffaff');
+  const lit = new THREE.Color('#f1e4fa');
   const slabs = slabTints.map((tint, i) => {
     const g = new THREE.Group(), mat = plastic(tint);
     const sides = halves.map((geo) => { const m = mesh(geo, mat, g); m.userData.slab = i; return m; });
@@ -188,7 +198,7 @@ function world() {
   const coinMap = face(coinArt('#f4b52e', '#d98f12', '#8a4a06'), 512, 512); coinMap.colorSpace = THREE.SRGBColorSpace;
   const coinBump = face(coinArt('#777', '#fff', '#fff'), 512, 512);
   const gold = { metalness: 0.55, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.2 };
-  const edgeMat = plastic('#e59d1a', gold), faceMat = plastic('#fff', { ...gold, map: coinMap, bumpMap: coinBump, bumpScale: 3 });
+  const edgeMat = plastic('#e59d1a', gold), faceMat = plastic('#fff', { ...gold, map: coinMap, bumpMap: coinBump, bumpScale: 1.2 });
   const coinGeo = new THREE.CylinderGeometry(0.62, 0.62, 0.1, 72), rimGeo = new THREE.TorusGeometry(0.595, 0.034, 10, 72).rotateX(Math.PI / 2);
   const coinMats = [edgeMat, faceMat, faceMat];
   function coin() {
@@ -203,11 +213,12 @@ function world() {
   const START = -5.2, END = 6.6;
 
   /* Scam messages: the story on the front, the truth on the back. */
-  const bubble = (text, ink, size = 64) => face((g, w) => {
+  const bubble = (text, ink, size = 64, sender = '') => face((g, w) => {
+    g.fillStyle = '#6e4b84'; g.font = '600 38px Flex, sans-serif'; g.textBaseline = 'middle'; g.fillText(sender, 60, 62);
     g.fillStyle = ink; g.font = `560 ${size}px Flex, sans-serif`; g.textBaseline = 'middle';
     const lines = [''];
     for (const word of text.split(' ')) { const next = `${lines.at(-1)} ${word}`.trim(); if (g.measureText(next).width > w - 120) lines.push(word); else lines[lines.length - 1] = next; }
-    lines.forEach((l, i) => g.fillText(l, 60, 170 + (i - (lines.length - 1) / 2) * size * 1.18));
+    lines.forEach((l, i) => g.fillText(l, 60, (sender ? 206 : 170) + (i - (lines.length - 1) / 2) * size * 1.18));
   }, 1024, 340);
   const label = (tex, w, h) => { tex.colorSpace = THREE.SRGBColorSpace; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false })); };
   const chats = new THREE.Group(); scene.add(chats);
@@ -217,9 +228,9 @@ function world() {
     ['My UPI isn’t working. Please send it to this ID.', 'The account belongs to Suresh Kumar'],
   ].map(([story, truth], i) => {
     const g = new THREE.Group();
-    const front = mesh(new RoundedBoxGeometry(3.5, 1.16, 0.13, 5, 0.065), plastic(i === 1 ? C.lilac : C.pale), g, 0, 0, 0.066);
+    const front = mesh(new RoundedBoxGeometry(3.5, 1.16, 0.13, 5, 0.065), plastic(i === 1 ? '#d3b9e6' : C.pale), g, 0, 0, 0.066);
     const back = mesh(new RoundedBoxGeometry(3.5, 1.16, 0.13, 5, 0.065), plastic(C.red), g, 0, 0, -0.066);
-    const a = label(bubble(story, C.aubergine), 3.5, 1.16), b = label(bubble(truth, '#ffffff', 72), 3.5, 1.16);
+    const a = label(bubble(story, C.aubergine, 60, i ? `Rahul, 9:${47 + i * 2} pm` : 'Unknown number, 9:47 pm'), 3.5, 1.16), b = label(bubble(truth, '#ffffff', 72), 3.5, 1.16);
     a.position.z = 0.135; b.position.z = -0.135; b.rotation.set(Math.PI, 0, 0);
     g.add(a, b); for (const part of [a, b, front, back]) part.userData.msg = i;
     chats.add(g);
@@ -228,12 +239,12 @@ function world() {
 
   /* Falling coins that move away from the pointer. */
   const RAIN = innerWidth < 820 ? 24 : 44;
-  const rain = new THREE.InstancedMesh(coinGeo, coinMats, RAIN); rain.castShadow = true; rain.frustumCulled = false; scene.add(rain);
+  const rain = new THREE.InstancedMesh(coinGeo, coinMats, RAIN); rain.frustumCulled = false; scene.add(rain);
   const r = (a, b) => a + Math.random() * (b - a);
   const drops = Array.from({ length: RAIN }, () => ({ x: Math.random(), y: r(-4.2, 4.2), z: r(-3, 1), vx: 0, vy: 0, dx: 0, fall: r(0.35, 0.95), rx: r(0, 6), rz: r(0, 6), w: r(-0.9, 0.9), s: r(0.55, 1) }));
 
   /* Two banks, on the line the coins travel. */
-  function bank(z, color) {
+  function bank(color) {
     const g = new THREE.Group(), m = plastic(color);
     mesh(new RoundedBoxGeometry(2.3, 0.2, 1.1, 3, 0.05), m, g, 0, -0.85); mesh(new RoundedBoxGeometry(2, 0.18, 0.95, 3, 0.05), m, g, 0, -0.67);
     for (const x of [-0.72, -0.24, 0.24, 0.72]) mesh(new THREE.CylinderGeometry(0.115, 0.135, 1.1, 24), m, g, x, -0.04, 0.2);
@@ -241,10 +252,10 @@ function world() {
     mesh(new RoundedBoxGeometry(2.1, 0.2, 1, 3, 0.05), m, g, 0, 0.6);
     const roof = new THREE.Shape([[-1.15, 0], [1.15, 0], [0, 0.62]].map(([x, y]) => new THREE.Vector2(x, y)));
     mesh(new THREE.ExtrudeGeometry(roof, { depth: 0.9, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 3 }), m, g, 0, 0.74, -0.45);
-    g.position.z = z; rig.add(g);
+    scene.add(g);
     return g;
   }
-  const banks = [bank(-4.5, C.pale), bank(4.5, '#8a64a1')];
+  const banks = [bank(C.pale), bank('#8a64a1')];
 
   /* The phone keeps the words; only the score leaves. */
   const phone = new THREE.Group(); scene.add(phone);
@@ -253,15 +264,20 @@ function world() {
     g.fillStyle = '#3a2148'; g.beginPath(); g.roundRect(0, 0, w, h, 60); g.fill();
     g.fillStyle = C.lilac; g.font = '600 44px Flex, sans-serif'; g.fillText('Messages', 48, 100);
   }, 600, 1260), 1.72, 3.7); screen.position.z = 0.125; phone.add(screen);
-  const notes = [[-0.12, 0.95, 1.25, '#ecdff5'], [-0.02, 0.4, 1.45, '#b697cd'], [-0.22, -0.15, 1.05, '#ecdff5'], [0.1, -0.7, 1.25, '#f4b52e'], [-0.16, -1.25, 1.15, '#ecdff5']].map(([x, y, w, c], i) => {
-    const n = mesh(new RoundedBoxGeometry(w, 0.4, 0.1, 4, 0.05), plastic(c), phone, x, y, 0.2);
-    for (const k of [0, 1]) mesh(new RoundedBoxGeometry(w * (k ? 0.45 : 0.74), 0.055, 0.02, 2, 0.01), plastic(C.aubergine), n, -w * (k ? 0.225 : 0.08), k ? -0.08 : 0.07, 0.055);
+  const notes = [['This is Rahul. My new number.', 0.85, C.pale], ['I need ₹15,000. Urgent!', -0.1, '#d3b9e6'], ['Please send it to this ID.', -1.05, C.pale]].map(([text, y, c], i) => {
+    const n = mesh(new RoundedBoxGeometry(1.5, 0.74, 0.1, 4, 0.05), plastic(c), phone, 0, y, 0.2);
+    const t = label(face((g) => {
+      g.fillStyle = C.aubergine; g.font = '600 62px Flex, sans-serif'; g.textBaseline = 'middle';
+      const words = text.split(' '), cut = Math.ceil(words.length / 2);
+      g.fillText(words.slice(0, cut).join(' '), 44, 105); g.fillText(words.slice(cut).join(' '), 44, 183);
+    }, 600, 288), 1.5, 0.72); t.position.z = 0.053; n.add(t);
     return { n, i };
   });
   const score = new THREE.Group(); scene.add(score);
   mesh(new RoundedBoxGeometry(0.98, 0.82, 0.2, 5, 0.09), plastic(C.red), score);
   const num = label(face((g) => { g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '760 190px Flex, sans-serif'; g.fillText('72', 190, 205); g.font = '600 56px Flex, sans-serif'; g.fillText('score', 190, 272); }, 380, 320), 0.98, 0.82); num.position.z = 0.105; score.add(num);
-  let sent = 0;
+  const READY = 0.6; // the score waits here, in view, until it is sent
+  let sent = 0, sending = false;
 
   /* ---------- Touch, drag and buttons ---------- */
   const pointer = new THREE.Vector2(0, 0), ray = new THREE.Raycaster();
@@ -275,8 +291,9 @@ function world() {
   const dropCoin = () => { const c = dropped.find((d) => d.z > END) ?? dropped[0]; c.z = START; };
   const turn = (i) => { messages[i].turned = !messages[i].turned; flipLabel(); };
   const flipLabel = () => { $('#flip').textContent = messages.every((m) => m.turned) ? 'Turn them back' : 'Turn the messages over'; };
-  const sendScore = () => { sent = 0.001; };
-  const tryDoor = () => { if (!pushing) { pushing = true; push = 0; } };
+  const sendScore = () => { if (sent >= READY) sending = true; };
+  const tryDoor = () => { if (!pushing && !calm) { pushing = true; push = 0; } };
+  const jolted = (el, by) => el.animate([{ translate: '0 0' }, { translate: `${by}px ${-by / 3}px` }, { translate: `${-by * 0.6}px ${by / 4}px` }, { translate: `${by * 0.3}px 0` }, { translate: '0 0' }], { duration: 360, easing: 'ease-out' });
   $('#drop').addEventListener('click', dropCoin);
   $('#flip').addEventListener('click', () => { const to = !messages.every((m) => m.turned); messages.forEach((m) => { m.turned = to; }); flipLabel(); });
   $('#send').addEventListener('click', sendScore);
@@ -305,15 +322,16 @@ function world() {
     if (!hit) return;
     if (hit.msg !== undefined && active === SCAM) turn(hit.msg);
     else if (active === PRIVACY) sendScore();
-    else if (active >= LAYERS && active < ANSWERS) { if (hit.slab !== undefined) goTo(LAYERS + hit.slab); }
+    else if (active >= LAYERS && active < ANSWERS) { if (hit.slab !== undefined) goTo(LAYERS + 3 - hit.slab); }
     else if (active > ANSWERS && active < PRIVACY) tryDoor();
     else dropCoin();
   };
   addEventListener('pointerup', release); addEventListener('pointercancel', release);
 
   onStep = (now) => {
-    if (now === ANSWERS + 2 || now === ANSWERS + 3) tryDoor();
-    if (now === PRIVACY) sent = 0.001;
+    pushing = false;
+    if (now === ANSWERS + 2 || now === ANSWERS + 3) setTimeout(() => { if (active === now) tryDoor(); }, 320);
+    if (now === PRIVACY) { sent = 0.001; sending = false; }
   };
 
   /* ---------- Frame ---------- */
@@ -331,7 +349,8 @@ function world() {
     halfW = Math.tan(Math.PI / 12) * camera.position.z * camera.aspect;
   }
   const tags = $$('.tag'), at = new THREE.Vector3(), q = {}, dummy = new THREE.Object3D(), white = new THREE.Color();
-  let p = 0;
+  let p = 0, intro = calm || scrollY > 100 ? 9 : 0, landed = true;
+  const outBack = (t) => 1 + 2.1 * (t - 1) ** 3 + 1.1 * (t - 1) ** 2;
   const ease = (t) => t * t * (3 - 2 * t);
   const tagAt = (el, obj, dy, show) => {
     obj.getWorldPosition(at); at.y += dy; at.project(camera);
@@ -348,30 +367,35 @@ function world() {
     for (const k in base) if (typeof base[k] === 'number') q[k] = lerp(a[k], b[k], f);
     q.rain = smoothstep(q.rain, 0.5, 1); // gone before the next scene's text arrives
 
-    if (!drag.on) { drag.yaw += drag.vy; drag.vy *= Math.exp(-dt * 4); const back = Math.exp(-dt * 1.6); const turns = Math.round(drag.yaw / (2 * Math.PI)) * 2 * Math.PI; drag.yaw = turns + (drag.yaw - turns) * back; drag.tilt *= back; }
+    if (intro < 9) { const was = intro; intro += dt; if (was < 1.25 && intro >= 1.25) { shake = 0.45; dropCoin(); } if (intro > 3) intro = 9; }
+    rim.intensity = 5 * Math.max(q.msg, q.rain);
+    if (!drag.on) { drag.yaw += drag.vy; drag.vy *= Math.exp(-dt * 4); const back = Math.exp(-dt * 1.6); const turns = Math.round(drag.yaw / (2 * Math.PI)) * 2 * Math.PI; drag.yaw = turns + (drag.yaw - turns) * back; drag.tilt *= back; if (Math.abs(drag.vy) < 0.001 && Math.abs(drag.yaw - turns) < 0.01) drag.yaw -= turns; }
     const px = calm || narrow ? 0 : pointer.x, py = calm || narrow ? 0 : pointer.y;
 
     /* The door */
     shake *= Math.exp(-dt * 7);
     const jolt = Math.sin(time * 62) * shake;
-    rig.position.set((narrow ? q.mx : q.x) + jolt * 0.12, (narrow ? q.my : q.y) + Math.sin(time * 0.9) * 0.045, 0);
+    const hover = q.bank > 0.5 ? 0 : Math.sin(time * 0.9) * 0.045;
+    rig.position.set((narrow ? q.mx : q.x) + jolt * 0.12, (narrow ? q.my : q.y) + hover, q.zoom ** 2.2 * camera.position.z * 1.1);
     rig.scale.setScalar(narrow ? q.ms : q.s);
     const turnable = active === SCAM || active === PRIVACY ? 0 : 1;
     rig.rotation.set(q.tilt + drag.tilt * turnable - py * 0.07, q.yaw + drag.yaw * turnable + px * 0.13, jolt * 0.05);
-    rig.visible = active !== SCAM && active !== SCAM + 1 || Math.abs(p - active) > 0.2;
+    rig.visible = p < 0.97 || p > 2.03; // you have flown through it, until it drops in between the banks
+    if (p < 2.6) landed = false; else if (!landed && p > 2.8) { landed = true; if (!calm && p < 3.2) shake = 0.5; }
+    at.copy(rig.position).project(camera); if (q.zoom < 0.01) { doorAt.x = Math.round((at.x + 1) / 2 * innerWidth); doorAt.y = Math.round((1 - at.y) / 2 * innerHeight); }
 
     /* Coins, and how far the door opens for them */
-    let near = 0;
-    const place = (c, z, size) => {
+    const passing = [];
+    const place = (c, z, size, opens = true, lift = 0) => {
       c.slot.visible = size > 0.01;
-      c.slot.position.set(0, 0, z); c.slot.scale.setScalar(Math.max(size, 0.001));
+      c.slot.position.set(0, lift, z); c.slot.scale.setScalar(Math.max(size, 0.001));
       c.spin.rotation.y = 0.82 + Math.sin(time * 0.8 + z) * 0.12;
-      if (c.slot.visible) near = Math.max(near, Math.exp(-((z / 1.15) ** 4)) * Math.min(1, size * 1.4));
+      if (c.slot.visible && opens) passing.push([z, Math.min(1, size * 1.4)]);
     };
     const ends = (z, from, to) => smoothstep(z, from, from + 0.9) * (1 - smoothstep(z, to - 1.2, to));
-    const reach = narrow ? 3.25 : 4.5;
-    const from = q.bank > 0.5 ? 0.4 - reach : START, to = q.bank > 0.5 ? reach - 0.4 : END;
-    stream.forEach((c, k) => { const z = from + (((time * 0.16 + 0.34 + k / 3) % 1)) * (to - from); place(c, z, ends(z, from, to) * q.flow); });
+    const reach = narrow ? 3.25 : 4.5, line = q.bank > 0.5;
+    const from = line ? 0.7 - reach : START, to = line ? reach - 0.5 : END, flowing = q.flow * (intro < 9 ? smoothstep(intro, 2, 3) : 1);
+    stream.forEach((c, k) => { const z = from + (((time * 0.16 + 0.34 + k / 3) % 1)) * (to - from); place(c, z, ends(z, from, to) * flowing); });
     dropped.forEach((c) => { if (c.z <= END) c.z += dt * 7.5; place(c, c.z, c.z <= END ? ends(c.z, START, END) : 0); });
     let cz = q.coinZ;
     if (pushing) {
@@ -380,21 +404,30 @@ function world() {
       if (yellow) { const t = Math.min(push / 1.3, 1); cz = t < 0.62 ? lerp(q.coinZ, 4.5, ease(t / 0.62)) : lerp(-4.6, q.coinZ, ease((t - 0.62) / 0.38)); if (t === 1) pushing = false; }
       else {
         if (push < 0.3) cz = lerp(q.coinZ, stop, (push / 0.3) ** 2);
-        else { if (push - dt * 1.5 < 0.3) shake = active === ANSWERS + 3 ? 1.3 : 0.9; cz = lerp(stop, q.coinZ, 1 - Math.exp(-(push - 0.3) * 5)); }
+        else { if (push - dt * 1.5 < 0.3) { shake = active === ANSWERS + 3 ? 1.3 : 0.9; jolted(words[active - ANSWERS], active === ANSWERS + 3 ? 26 : 18); } cz = lerp(stop, q.coinZ, 1 - Math.exp(-(push - 0.3) * 5)); }
         if (push > 1.3) pushing = false;
       }
     }
-    place(checked, cz, q.coin * ends(cz, -5.2, 5.2));
+    const gap = DEPTH + 2 * BEVEL + 0.012 + q.spread, slabZ = (k) => (1.5 - k) * gap;
+    const lifts = slabs.map((_, k) => ease(q.lay * clamp(1 - Math.abs(p - LAYERS - slabOf(k)) * 1.5, 0, 1)));
+    if (q.lay > 0.01) {
+      // One coin goes through the four questions as you scroll.
+      const u = p - LAYERS, n = clamp(Math.floor(u), 0, 2), z = u < 0 ? slabZ(3) + u * 3.4 : u > 3 ? slabZ(0) + (u - 3) * 4 : lerp(slabZ(slabOf(n)), slabZ(slabOf(n + 1)), smoothstep(u - n, 0.2, 0.8));
+      place(checked, z, q.lay, true, Math.max(...lifts) * 0.42);
+    } else place(checked, cz, q.coin * ends(cz, -5.2, 5.2), active < ANSWERS + 2);
 
-    const open = Math.max(q.open, near * 0.13) * (1 - q.twist);
     slabs.forEach((s, k) => {
-      const on = q.lay * clamp(1 - Math.abs(p - LAYERS - k) * 1.5, 0, 1);
-      s.lift = on;
-      s.g.position.set(0, ease(on) * 0.42, (1.5 - k) * (DEPTH + 2 * BEVEL + 0.012 + q.spread));
-      s.g.rotation.z = q.twist * k * (Math.PI / 3);
-      s.g.scale.setScalar(1 + on * 0.06);
+      const on = lifts[k], z = slabZ(k);
+      const coinHere = passing.reduce((most, [cz, size]) => Math.max(most, Math.exp(-(((cz - z) / 0.78) ** 4)) * size), 0);
+      const open = Math.max(q.open, coinHere * 0.15) * (1 - q.twist);
+      // Opening: the slabs fly in one after another and clap together.
+      const come = intro < 9 ? outBack(clamp((intro - 0.1 - (3 - k) * 0.17) / 0.62, 0, 1)) : 1;
+      s.g.visible = come > 0;
+      s.g.position.set(0, on * 0.42, z + (1 - come) * 5);
+      s.g.rotation.z = q.twist * k * (Math.PI / 3) + (1 - come) * (k % 2 ? 1.6 : -1.6);
+      s.g.scale.setScalar((1 + on * 0.06) * clamp(come * 1.6, 0.001, 1));
       s.sides[0].position.set(NORMAL.x * open, NORMAL.y * open, 0); s.sides[1].position.set(-NORMAL.x * open, -NORMAL.y * open, 0);
-      s.mat.color.copy(white.copy(s.tint).lerp(lit, ease(on)));
+      s.mat.color.copy(white.copy(s.tint).lerp(lit, on));
     });
 
     /* Messages */
@@ -403,49 +436,63 @@ function world() {
       chats.position.set(narrow ? 0 : halfW * 0.5, narrow ? 1.2 : 0, 0); chats.scale.setScalar(narrow ? Math.min(0.74, halfW / 2.25) : Math.min(1, halfW / 5));
       messages.forEach((m, k) => {
         m.angle += ((m.turned ? Math.PI : 0) - m.angle) * (calm ? 1 : 1 - Math.exp(-dt * 7));
-        const s = smoothstep(q.msg, k * 0.14, 0.6 + k * 0.14), side = k % 2 ? 1 : -1;
+        const s = smoothstep(q.msg, 0.3 + k * 0.1, 0.8 + k * 0.1), side = k % 2 ? 1 : -1;
         m.g.position.set(side * 0.24, (1 - k) * 1.5 + Math.sin(time * 0.8 + k * 2) * 0.05 - (1 - s) * 5, Math.sin(m.angle) * 0.9 + k * 0.12);
         m.g.rotation.set(m.angle - py * 0.12, -0.3 + px * 0.2, side * 0.035);
       });
     }
+
+    /* Banks: the scammer's account becomes "their bank" in the next scene */
+    const yaw = POSES[BETWEEN].yaw, away = reach * (narrow ? POSES[BETWEEN].ms : POSES[BETWEEN].s);
+    const pour = p < BETWEEN ? 1 - ease(q.bank) : 0, here = p < BETWEEN ? Math.max(smoothstep(q.rain, 0, 0.7), q.bank) : ease(q.bank);
+    const by = narrow ? POSES[BETWEEN].my : POSES[BETWEEN].y, stand = (narrow ? POSES[BETWEEN].ms : POSES[BETWEEN].s);
+    banks[0].visible = q.bank > 0.01; banks[1].visible = here > 0.01;
+    banks[0].position.set(-Math.sin(yaw) * away - (1 - ease(q.bank)) * 4, by, -Math.cos(yaw) * away);
+    banks[1].position.set(lerp(Math.sin(yaw) * away, narrow ? 0 : halfW * 0.55, pour), lerp(by, narrow ? 0.3 : -1.55, pour) - (p < BETWEEN ? (1 - here) * 4 : 0), lerp(Math.cos(yaw) * away, 0, pour));
+    banks[0].scale.setScalar(stand); banks[1].scale.setScalar(lerp(stand, narrow ? 0.62 : 1.25, pour) * (p < BETWEEN ? 1 : Math.max(0.001, here)));
+    if (p > BETWEEN) banks[0].scale.setScalar(stand * Math.max(0.001, here));
+    banks.forEach((g) => { g.rotation.set(0.1, 0.12 - 0.42 * pour + px * 0.1, 0); });
 
     /* Falling coins */
     rain.visible = q.rain > 0.01;
     if (rain.visible) {
       const hx = touched ? pointer.x * halfW : 99, hy = pointer.y * (halfW / camera.aspect);
       drops.forEach((d, k) => {
-        const x = narrow ? lerp(-halfW, halfW, d.x) : lerp(halfW * 0.12, halfW * 1.02, d.x);
+        // A funnel: wide at the top, narrowing into the roof of the bank.
+        const roof = banks[1].position.y + 1.2 * banks[1].scale.y, top = halfW / camera.aspect + 0.6;
+        const down = clamp((top - d.y) / (top - roof), 0, 1), x = lerp(narrow ? lerp(-halfW, halfW, d.x) : lerp(halfW * 0.1, halfW, d.x), banks[1].position.x + (d.x - 0.5) * 0.7 * banks[1].scale.x, down ** 1.7);
         if (!calm) {
           const ex = x + d.dx - hx, ey = d.y - hy, dist = Math.hypot(ex, ey) + 0.01, force = Math.max(0, 1.5 - dist) * 26;
           d.vx += (ex / dist * force - d.dx * 2.2) * dt; d.vy += (ey / dist) * force * dt;
           d.vx *= Math.exp(-dt * 2.2); d.vy *= Math.exp(-dt * 2.2);
-          d.dx += d.vx * dt; d.y += (d.vy - d.fall) * dt; d.rx += (d.w + d.vy * 0.8) * dt; d.rz += (d.w * 0.6 + d.vx * 0.8) * dt;
-          if (d.y < -4.4) { d.y = 4.4; d.dx = d.vx = d.vy = 0; } else if (d.y > 5) d.y = 5;
+          d.dx += d.vx * dt; d.y += (d.vy - d.fall * (1.1 + down * 2.2)) * dt; d.rx += (d.w + d.vy * 0.8) * dt; d.rz += (d.w * 0.6 + d.vx * 0.8) * dt;
+          if (d.y < roof - 0.25) { d.y = top; d.dx = d.vx = d.vy = 0; } else if (d.y > top) d.y = top;
         }
-        dummy.position.set(x + d.dx, d.y, d.z); dummy.rotation.set(d.rx, 0, d.rz);
-        dummy.scale.setScalar(Math.max(0.001, d.s * 0.8 * q.rain * (narrow ? smoothstep(d.y, -0.2, 0.9) * 0.6 : 1)));
+        dummy.position.set(x + d.dx, d.y, lerp(d.z, 0, down)); dummy.rotation.set(d.rx, 0, d.rz);
+        dummy.scale.setScalar(Math.max(0.001, d.s * q.rain * (narrow ? 0.46 : 0.74) * (1 - 0.3 * down) * smoothstep(d.y, roof - 0.25, roof + 0.1) * (1 - smoothstep(d.y, top - 1.35, top - 0.75))));
         dummy.updateMatrix(); rain.setMatrixAt(k, dummy.matrix);
       });
       rain.instanceMatrix.needsUpdate = true;
     }
 
-    /* Banks */
-    banks.forEach((g, k) => { g.position.z = k ? reach : -reach; g.visible = q.bank > 0.01; g.scale.setScalar(Math.max(0.001, ease(q.bank))); g.rotation.y = -rig.rotation.y + 0.12; });
-    const showTags = smoothstep(q.bank, 0.8, 1) * (Math.abs(drag.yaw) < 0.25 ? 1 : 0);
-    tagAt(tags[0], banks[0], -(narrow ? 0.48 : 0.98), showTags); tagAt(tags[1], rig, -(narrow ? 0.74 : 1.5), showTags); tagAt(tags[2], banks[1], -(narrow ? 0.48 : 0.98), showTags);
+    const showTags = smoothstep(q.bank, 0.85, 1);
+    tagAt(tags[0], banks[0], -1.12 * stand, showTags); tagAt(tags[1], rig, -(narrow ? 0.74 : 1.5), showTags); tagAt(tags[2], banks[1], -1.12 * stand, showTags);
+    tagAt(tags[3], banks[1], narrow ? -0.72 : -1.36, smoothstep(q.rain, 0.8, 1));
 
     /* Phone and score */
     phone.visible = score.visible = q.phone > 0.01;
     if (phone.visible) {
-      if (sent && sent < 1) sent = Math.min(1, sent + dt * (calm ? 9 : 0.42));
+      if (sent) { sent += dt * (calm ? 9 : 0.5); if (!sending) sent = Math.min(sent, READY); else if (sent > 1.25) { sent = 0.001; sending = false; } }
       const size = narrow ? 0.56 : 0.98, phx = narrow ? -0.62 : 1.55, phy = narrow ? 1.35 : 0;
       phone.position.set(phx, phy - (1 - q.phone) * 6, 0); phone.scale.setScalar(size);
       phone.rotation.set(0.06 - py * 0.1 + drag.tilt, 0.42 + px * 0.2 + drag.yaw, 0.05);
       notes.forEach(({ n, i: k }) => { n.position.z = 0.2 + Math.max(0, Math.sin(clamp(sent * 3.4 - k * 0.22, 0, 1) * Math.PI)) * 0.26; });
-      const go = ease(clamp((sent - 0.3) / 0.62, 0, 1)) * 0.6;
-      score.position.set(lerp(phx, rig.position.x, go), lerp(phy, rig.position.y, go) - (1 - q.phone) * 6 + Math.sin(go * Math.PI) * 0.5 * size, 0.75 - go * 0.35);
+      const go = sent <= READY ? ease(clamp((sent - 0.28) / 0.3, 0, 1)) * 0.44 : lerp(0.44, 1, ease(clamp((sent - READY) / 0.34, 0, 1)));
+      score.position.set(lerp(phx, rig.position.x, go), lerp(phy, rig.position.y, go) - (1 - q.phone) * 6 + Math.sin(go * Math.PI) * 0.5 * size, 0.75 - Math.max(0, go - 0.44) * 1.2);
       score.rotation.set(0, 0.25 - go * 0.3, Math.sin(go * Math.PI) * -0.18);
-      score.scale.setScalar(Math.max(0.001, size * smoothstep(sent, 0.2, 0.36)));
+      score.scale.setScalar(Math.max(0.001, size * 0.86 * smoothstep(sent, 0.16, 0.32) * (1 - smoothstep(go, 0.8, 1) * 0.95)));
+      const gulp = smoothstep(go, 0.6, 0.85) * (1 - smoothstep(sent, 0.98, 1.15)) * 0.17;
+      if (gulp) for (const s of slabs) { s.sides[0].position.set(NORMAL.x * gulp, NORMAL.y * gulp, 0); s.sides[1].position.set(-NORMAL.x * gulp, -NORMAL.y * gulp, 0); }
     }
     renderer.render(scene, camera);
   }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zavera, the door every payment passes</title>
-<meta name="claude:search" content="Interactive 3D landing page that explains Zavera, a trust check between banks and UPI apps. A giant folded-ribbon hexagon logo acts as a door for rupee coins. Scroll to follow a payment, drag the door to turn it, flip scam messages, pull the four checks apart and switch between green, yellow, red and block.">
+<meta name="claude:search" content="Interactive 3D landing page that explains Zavera, a trust check between banks and UPI apps. A giant folded-ribbon hexagon logo acts as a door for rupee coins. Scroll to fly through the door and follow a payment, drag it to turn, flip scam messages, pull the four checks apart and switch between green, yellow, red and block.">
 <style>
 @font-face{font-family:Flex;src:url(__FONT_EXT__) format('woff2');font-weight:1 1000;font-stretch:25% 151%;font-display:block;unicode-range:U+0100-02BA,U+20A0-20C0}
 @font-face{font-family:Flex;src:url(__FONT__) format('woff2');font-weight:1 1000;font-stretch:25% 151%;font-display:block;unicode-range:U+0000-00FF,U+2000-206F,U+2122}
@@ -12,9 +12,10 @@
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--lilac);color:var(--aubergine);font:400 clamp(1.06rem,.96rem + .4vw,1.3rem)/1.5 Flex,system-ui,sans-serif;overflow-x:clip;touch-action:pan-y}
+#flood{position:fixed;inset:0;z-index:0;pointer-events:none;clip-path:circle(0 at 50% 50%)}
 #light{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(60% 70% at 68% 42%,rgb(255 255 255/.34),transparent 70%)}
 #stage{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block}
-#stage.hot{cursor:grab}#stage.held,body.held *{cursor:grabbing}
+body.held *{cursor:grabbing}
 main,header{position:relative;z-index:2;pointer-events:none}
 a,button,.t{pointer-events:auto}
 h1,h2,p{margin:0}
@@ -29,7 +30,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .btn:active{transform:translateY(5px);box-shadow:0 0 0 #0d0411}
 .dark .btn{background:var(--lilac);color:var(--aubergine);box-shadow:0 5px 0 var(--fold)}
 .dark .btn:hover{box-shadow:0 7px 0 var(--fold)}.dark .btn:active{box-shadow:0 0 0 var(--fold)}
-:focus-visible{outline:3px solid currentColor;outline-offset:4px;border-radius:10px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:4px;border-radius:10px}
 .act{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px}
 .tip{font-size:.95rem;max-width:20em;line-height:1.35}
 header{position:fixed;inset:0 0 auto;z-index:4;display:flex;align-items:center;justify-content:space-between;padding:22px var(--pad);color:var(--ink);transition:color .25s}
@@ -46,6 +47,7 @@ section{min-height:100svh;padding:100px var(--pad) 64px;display:flex;align-items
 #between{align-items:flex-start;padding-top:clamp(104px,15vh,170px)}
 #between .copy{width:100%;grid-template-columns:1.15fr 1fr;align-items:end;gap:20px 6vw}
 .tag{position:fixed;left:0;top:0;z-index:2;font-weight:600;font-size:clamp(.95rem,1.4vw,1.25rem);white-space:nowrap;pointer-events:none;opacity:0;will-change:transform}
+.pale{color:#f7effc}
 .pin{display:block;padding:0}
 .pin>div{position:sticky;top:0;height:100svh;padding:100px var(--pad) 48px;display:flex}
 #check{height:400svh}#check>div{align-items:center}#check h2{max-width:8.4em}
@@ -53,7 +55,7 @@ section{min-height:100svh;padding:100px var(--pad) 64px;display:flex;align-items
 .qs button{display:block;width:100%;text-align:left;padding:clamp(8px,1.4vh,15px) 0;font-size:clamp(1.35rem,2.25vw,2.3rem);font-weight:560;letter-spacing:-.03em;line-height:1.1;color:#4d2f5e;transition:color .25s,font-variation-settings .3s}
 .qs button:hover{color:var(--aubergine)}
 .qs .a{font-size:clamp(1rem,1.25vw,1.2rem);font-weight:400;letter-spacing:0;line-height:1.45;display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.2,.8,.2,1)}
-.qs .a span{overflow:hidden;max-width:30em}.qs .on .a{margin-top:8px}.qs .on .a{grid-template-rows:1fr}
+.qs .a span{overflow:hidden;max-width:30em}.qs .on .a{margin-bottom:10px}.qs .on .a{grid-template-rows:1fr}
 .qs .on button{color:var(--aubergine);font-weight:700;font-size:clamp(1.6rem,2.9vw,3rem)}
 #answer{height:400svh}#answer>div{align-items:flex-end;justify-content:space-between;gap:24px 5vw}
 #words{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
@@ -66,7 +68,7 @@ section{min-height:100svh;padding:100px var(--pad) 64px;display:flex;align-items
 .pick{display:flex;gap:10px;padding:10px;border-radius:24px;background:var(--aubergine)}
 .pick button{display:grid;justify-items:center;gap:8px;width:clamp(66px,6.6vw,92px);padding:12px 0 10px;border-radius:16px;color:#fff;font-size:1rem;font-weight:560}
 .pick i{width:38px;height:38px;border-radius:50%;background:var(--c);box-shadow:inset 0 -5px 0 rgb(0 0 0/.22);transition:transform .25s cubic-bezier(.3,1.8,.5,1)}
-.pick button:hover i{transform:translateY(-4px)}.pick .on{background:#4a2b5a}.pick .on i{transform:scale(1.14)}
+.pick :focus-visible{outline-color:#fff;outline-offset:-4px}.pick button:hover i{transform:translateY(-4px)}.pick .on{background:#4a2b5a}.pick .on i{transform:scale(1.14)}
 #close{padding-bottom:0;flex-direction:column;align-items:stretch;justify-content:space-between}
 #close .copy{margin:auto 0;width:min(43vw,720px)}#close h2{font-size:clamp(2.4rem,4.7vw,5rem)}
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 40px;padding:20px 0 24px;font-size:.92rem;border-top:2px solid var(--aubergine)}
@@ -93,6 +95,7 @@ footer p{max-width:none}
 </style>
 </head>
 <body>
+<div id="flood"></div>
 <div id="light"></div>
 <div id="words" aria-hidden="true"><b>Clear</b><b>Check</b><b>Stop</b><b>Blocked</b></div>
 <canvas id="stage" aria-hidden="true"></canvas>
@@ -127,15 +130,15 @@ footer p{max-width:none}
   <section id="check" class="pin"><div><div>
     <h2>One door, four questions.</h2>
     <ul class="qs">
-      <li><button>Who am I paying?<span class="a"><span>Is the name right? Is the account new? Has the UPI ID changed owner?</span></span></button></li>
-      <li><button>Why am I paying?<span class="a"><span>Did a suspicious message or a long call from a stranger come just before?</span></span></button></li>
-      <li><button>Has anyone been hurt?<span class="a"><span>Have banks, or people who really paid this account, reported it?</span></span></button></li>
-      <li><button>Is this allowed?<span class="a"><span>Is it real-money gaming, or an account a bank has confirmed as fraud?</span></span></button></li>
+      <li><button>Who am I paying?</button><p class="a"><span>Is the name right? Is the account new? Has the UPI ID changed owner?</span></p></li>
+      <li><button>Why am I paying?</button><p class="a"><span>Did a suspicious message or a long call from a stranger come just before?</span></p></li>
+      <li><button>Has anyone been hurt?</button><p class="a"><span>Have banks, or people who really paid this account, reported it?</span></p></li>
+      <li><button>Is this allowed?</button><p class="a"><span>Is it real-money gaming, or an account a bank has confirmed as fraud?</span></p></li>
     </ul>
   </div></div></section>
 
   <section id="answer" class="pin"><div>
-    <div class="says">
+    <div class="says" aria-live="polite">
       <div><h2>Green. Everything fits.</h2><p>The name, the bank and the account all match. The payment goes through and nothing interrupts you.</p></div>
       <div><h2>Yellow. Something's off.</h2><p>Zavera tells you what doesn't fit, in your language. You check with the person, confirm, and carry on.</p></div>
       <div><h2>Red. This looks like a scam.</h2><p>You think you're paying Rahul Verma. The account belongs to Suresh Kumar, opened 3 days ago and reported by 4 people. Zavera makes you pause, and the final choice is yours.</p></div>
@@ -159,7 +162,7 @@ footer p{max-width:none}
   </div>
   <footer><p>Zavera, by Team Prahari</p><p>A design concept. The people, messages and accounts shown are fictional.</p></footer></section>
 </main>
-<span class="tag">Your bank</span><span class="tag">Zavera</span><span class="tag">Their bank</span>
+<span class="tag">Your bank</span><span class="tag">Zavera</span><span class="tag">Their bank</span><span class="tag pale">The scammer's account</span>
 <script type="module">__JS__</script>
 </body>
 </html>
