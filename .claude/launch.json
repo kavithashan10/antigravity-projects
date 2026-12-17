@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "zavera-landing", "runtimeExecutable": "node", "runtimeArgs": ["zavera-landing/serve.mjs"], "port": 4321 }
+    { "name": "zavera-landing", "runtimeExecutable": "node", "runtimeArgs": ["zavera-landing/serve.mjs"], "port": 4321 },
+    { "name": "zavera-antigravity", "runtimeExecutable": "node", "runtimeArgs": ["zavera-landing-antigravity/serve.mjs"], "port": 4321 }
   ]
 }
