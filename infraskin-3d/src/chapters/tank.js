@@ -87,15 +87,15 @@ export function createTankChapter(mats, { onStatusChange }) {
   crackGroup.add(crackFissure);
   tankTower.add(crackGroup);
 
-  // Gateway on a small ground pole beside tank
-  const gwPole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.4, 10), mats.metalMat);
-  gwPole.position.set(-4.2, 1.2, 1.5);
+  // Hub Beacon Gateway on a small ground pole beside tank
+  const gwPole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.2, 10), mats.metalMat);
+  gwPole.position.set(-4.2, 1.1, 1.5);
   tankTower.add(gwPole);
   const gw = buildGateway(mats);
-  gw.group.scale.setScalar(0.35);
-  gw.group.position.set(-4.2, 2.45, 1.5);
+  gw.group.scale.setScalar(0.44);
+  gw.group.position.set(-4.2, 2.2, 1.5);
   group.add(gw.group);
-  const gwTarget = new THREE.Vector3(-3.95, 3.15, 1.35);
+  const gwTarget = new THREE.Vector3(-4.2, 3.0, 1.5);
 
   // Nodes on legs, bracing joints & tank wall
   const spawnNode = createMiniNodeFactory(mats);

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { COLORS } from '../constants.js';
 import { buildSchoolScene } from './schoolModel.js';
 
-export function createSchoolChapter(mats, { onDashboardUpdate, onAlertState }) {
+export function createSchoolChapter(mats, { onDashboardUpdate, onAlertState, onStormMood }) {
   const school = buildSchoolScene(mats, { includeInteractive: true });
   const { group, nodes, pulseSystem, scenarioAssets } = school;
 
@@ -52,6 +52,7 @@ export function createSchoolChapter(mats, { onDashboardUpdate, onAlertState }) {
       sms: null,
       workflowStep: null,
     });
+    onStormMood?.(false);
     onDashboardUpdate?.(telemetry);
   }
 
@@ -77,6 +78,7 @@ export function createSchoolChapter(mats, { onDashboardUpdate, onAlertState }) {
     scenarioAssets.rainGroup.visible = true;
     scenarioAssets.wetPatch.visible = true;
     scenarioAssets.wetPatch.scale.set(0.15, 1, 0.15);
+    onStormMood?.(true);
     onAlertState?.({
       health: 88,
       badge: 'GREEN',
@@ -175,6 +177,7 @@ export function createSchoolChapter(mats, { onDashboardUpdate, onAlertState }) {
         pulseSystem.tracks[4].setColor(COLORS.greenHex);
         scenarioAssets.rainGroup.visible = false;
         scenarioAssets.wetPatch.visible = false;
+        onStormMood?.(false);
         onAlertState?.({
           health: 95,
           badge: 'GREEN',

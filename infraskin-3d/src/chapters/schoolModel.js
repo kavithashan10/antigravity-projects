@@ -88,18 +88,26 @@ export function buildSchoolScene(mats, { includeInteractive = true } = {}) {
   roofSlab.receiveShadow = true;
   building.add(roofSlab);
 
-  const parapetF = new THREE.Mesh(new THREE.BoxGeometry(11.3, 0.55, 0.16), mats.archWall);
+  const parapetF = new THREE.Mesh(new THREE.BoxGeometry(11.3, 0.55, 0.16), mats.terracottaMat);
   parapetF.position.set(0, 5.82, 2.78);
   building.add(parapetF);
-  const parapetB = new THREE.Mesh(new THREE.BoxGeometry(11.3, 0.55, 0.16), mats.archWall);
+  const parapetB = new THREE.Mesh(new THREE.BoxGeometry(11.3, 0.55, 0.16), mats.terracottaMat);
   parapetB.position.set(0, 5.82, -2.78);
   building.add(parapetB);
-  const parapetL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.55, 5.5), mats.archWall);
+  const parapetL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.55, 5.5), mats.terracottaMat);
   parapetL.position.set(-5.57, 5.82, 0);
   building.add(parapetL);
-  const parapetR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.55, 5.5), mats.archWall);
+  const parapetR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.55, 5.5), mats.terracottaMat);
   parapetR.position.set(5.57, 5.82, 0);
   building.add(parapetR);
+
+  // Verandah terracotta chhajja (sunshade) bands
+  const sunshade1 = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.1, 0.55), mats.terracottaMat);
+  sunshade1.position.set(0, 2.95, 2.75);
+  building.add(sunshade1);
+  const sunshade2 = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.1, 0.55), mats.terracottaMat);
+  sunshade2.position.set(0, 5.5, 2.75);
+  building.add(sunshade2);
 
   // Roof water tank
   const tankStand = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.65, 1.5), mats.archWallCut);
@@ -181,12 +189,12 @@ export function buildSchoolScene(mats, { includeInteractive = true } = {}) {
 
   addArchEdges(building, mats.edgeMat, 25);
 
-  // 1 Roof Gateway
+  // 1 Roof Hub Beacon Gateway
   const gw = buildGateway(mats);
-  gw.group.scale.setScalar(0.36);
-  gw.group.position.set(2.2, 5.72, -1.6);
+  gw.group.scale.setScalar(0.45);
+  gw.group.position.set(2.2, 5.58, -1.6);
   group.add(gw.group);
-  const gwTarget = new THREE.Vector3(2.45, 6.45, -1.75);
+  const gwTarget = new THREE.Vector3(2.2, 6.45, -1.6);
 
   // 8 Sensor Nodes mounted on columns, beams, joints & roof slab
   const spawnNode = createMiniNodeFactory(mats);

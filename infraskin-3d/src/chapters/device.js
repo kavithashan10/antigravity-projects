@@ -1,52 +1,68 @@
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
-import { COLORS, DEVICE_PARTS } from '../constants.js';
+import { COLORS, DEVICE_FINISHES, DEVICE_PARTS } from '../constants.js';
 import { buildDetailedSensorNode } from '../deviceBuilder.js';
-import { addArchEdges } from '../materials.js';
 
-export function createDeviceChapter(mats, { onSelectPart }) {
+export function createDeviceChapter(mats, { onSelectPart, onFinishChange }) {
   const group = new THREE.Group();
 
-  // Slim dark-charcoal turntable pedestal (no white blow-out)
-  const pedestal = new THREE.Group();
-  const slateMat = new THREE.MeshStandardMaterial({ color: 0x3b3733, roughness: 0.62, metalness: 0.18 });
-  const stemMat = new THREE.MeshStandardMaterial({ color: 0x4e4943, roughness: 0.55, metalness: 0.25 });
-  const baseDisc = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.85, 1.98, 0.16, 48),
-    slateMat
+  // Studio Launch Stage: reflective dark slate floor + precision anodized pedestal
+  const stageFloor = new THREE.Mesh(
+    new THREE.CircleGeometry(5.2, 64),
+    new THREE.MeshPhysicalMaterial({
+      color: 0x101521,
+      // Satin, not mirror: a glossy floor reflected the key light into a bloom hotspot
+      roughness: 0.46,
+      metalness: 0.3,
+      clearcoat: 0.18,
+      clearcoatRoughness: 0.5,
+    })
   );
-  baseDisc.position.y = -0.96;
+  stageFloor.rotation.x = -Math.PI / 2;
+  stageFloor.position.y = -0.92;
+  stageFloor.receiveShadow = true;
+  group.add(stageFloor);
+
+  const pedestal = new THREE.Group();
+  const baseDisc = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.72, 1.86, 0.14, 64),
+    new THREE.MeshPhysicalMaterial({ color: 0x19202e, roughness: 0.32, metalness: 0.65 })
+  );
+  baseDisc.position.y = -0.84;
   baseDisc.receiveShadow = true;
   pedestal.add(baseDisc);
 
-  const ringTrim = new THREE.Mesh(
-    new THREE.TorusGeometry(1.86, 0.024, 10, 64),
-    mats.amberBandMat
-  );
+  const ringTrimMat = new THREE.MeshStandardMaterial({
+    color: COLORS.cyanHex,
+    emissive: COLORS.cyanHex,
+    emissiveIntensity: 1.35,
+  });
+  const ringTrim = new THREE.Mesh(new THREE.TorusGeometry(1.73, 0.018, 12, 72), ringTrimMat);
   ringTrim.rotation.x = Math.PI / 2;
-  ringTrim.position.y = -0.88;
+  ringTrim.position.y = -0.77;
   pedestal.add(ringTrim);
 
   const stem = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.42, 0.58, 0.42, 24),
-    stemMat
+    new THREE.CylinderGeometry(0.46, 0.62, 0.38, 36),
+    new THREE.MeshPhysicalMaterial({ color: 0x262f42, roughness: 0.35, metalness: 0.72 })
   );
-  stem.position.y = -0.68;
+  stem.position.y = -0.58;
   stem.castShadow = true;
   pedestal.add(stem);
-  addArchEdges(pedestal, mats.faintEdgeMat, 30);
   group.add(pedestal);
 
-  // Detailed InfraSkin Sensor Node on turntable
+  // Flagship InfraSkin Bio-Cell Node on pedestal
   const node = buildDetailedSensorNode(mats, { withProbes: true });
-  node.group.scale.setScalar(1.26);
-  node.group.position.y = -0.05;
+  node.group.scale.setScalar(1.22);
+  node.group.position.set(0, -0.22, 0);
+  node.group.rotation.y = -0.32;
   group.add(node.group);
 
-  // Leader lines connecting exploded layers back to chassis center
+  // Clean vertical stack leader lines for Exploded View
   const leaderPairs = [
-    [node.parts.lid, node.parts.pcb],
-    [node.parts.pcb, node.parts.chassis],
+    [node.parts.lid, node.parts.halo],
+    [node.parts.halo, node.parts.pcb],
+    [node.parts.pcb, node.parts.power],
     [node.parts.power, node.parts.chassis],
     [node.parts.moisture, node.parts.chassis],
     [node.parts.strain, node.parts.chassis],
@@ -56,8 +72,8 @@ export function createDeviceChapter(mats, { onSelectPart }) {
   const leaderGeo = new THREE.BufferGeometry();
   leaderGeo.setAttribute('position', new THREE.BufferAttribute(leaderPositions, 3));
   const leaderMat = new THREE.LineDashedMaterial({
-    color: COLORS.amberHex,
-    dashSize: 0.08,
+    color: COLORS.cyanHex,
+    dashSize: 0.07,
     gapSize: 0.05,
     transparent: true,
     opacity: 0,
@@ -65,20 +81,21 @@ export function createDeviceChapter(mats, { onSelectPart }) {
   const leaderLines = new THREE.LineSegments(leaderGeo, leaderMat);
   node.group.add(leaderLines);
 
-  // CSS2D clickable labels anchored to specific parts
-  const labelAnchors = [
-    { id: 'esp32', parent: node.parts.esp32, offset: new THREE.Vector3(-0.1, 0.16, -0.05), short: 'ESP32 MCU' },
-    { id: 'mpu6050', parent: node.parts.mpu6050, offset: new THREE.Vector3(0, 0.16, 0.08), short: 'MPU6050 IMU' },
-    { id: 'lora', parent: node.parts.lora, offset: new THREE.Vector3(0.45, 0.95, -0.1), short: 'LoRa SX1278' },
-    { id: 'power', parent: node.parts.solar, offset: new THREE.Vector3(-0.25, 0.2, 0), short: '3.7V Li-ion + Solar' },
-    { id: 'led', parent: node.parts.led, offset: new THREE.Vector3(0.1, 0.18, 0.08), short: 'Status LED' },
-    { id: 'moisture', parent: node.parts.moisture, offset: new THREE.Vector3(0, 0.14, 0.42), short: 'Moisture Probe' },
-    { id: 'strain', parent: node.parts.strain, offset: new THREE.Vector3(0, 0.14, 0.28), short: 'Strain Gauge' },
-    { id: 'crack', parent: node.parts.crack, offset: new THREE.Vector3(0.05, 0.14, 0.26), short: 'Crack Sensor' },
+  // Peripheral CSS2D labels (staggered around outer perimeter so none overlap or touch solar glass)
+  const labelConfigs = [
+    { id: 'power', parent: node.parts.lid, offset: new THREE.Vector3(-1.35, 0.62, -0.45), short: 'Solar + Li-ion' },
+    { id: 'lora', parent: node.parts.lid, offset: new THREE.Vector3(1.18, 0.72, -0.78), short: 'LoRa Dorsal Fin' },
+    { id: 'esp32', parent: node.parts.pcb, offset: new THREE.Vector3(-1.42, 0.24, 0.12), short: 'ESP32 MCU' },
+    { id: 'mpu6050', parent: node.parts.pcb, offset: new THREE.Vector3(1.42, 0.28, 0.10), short: 'MPU6050 ±16g' },
+    { id: 'halo', parent: node.parts.halo, offset: new THREE.Vector3(1.36, 0.12, 0.72), short: '360° Optical Halo' },
+    { id: 'moisture', parent: node.parts.moisture, offset: new THREE.Vector3(-0.92, -0.05, 1.85), short: 'Moisture Spike' },
+    { id: 'strain', parent: node.parts.strain, offset: new THREE.Vector3(0.0, -0.05, 2.08), short: 'Strain-Strip Pod' },
+    { id: 'crack', parent: node.parts.crack, offset: new THREE.Vector3(0.95, -0.05, 1.88), short: 'Crack Caliper + Piezo' },
   ];
 
+  // Radial micro-pointer hairlines from actual part out to label anchor
   const labels = [];
-  for (const cfg of labelAnchors) {
+  for (const cfg of labelConfigs) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'chip-label';
@@ -97,16 +114,27 @@ export function createDeviceChapter(mats, { onSelectPart }) {
   let exploded = false;
   let explodeAmount = 0;
   let xray = false;
+  let finishId = DEVICE_FINISHES[0].id;
   let selectedId = 'esp32';
+  let elapsed = 0;
 
   function selectPart(partId) {
     if (!DEVICE_PARTS[partId]) return;
     selectedId = partId;
     node.setHighlight(partId);
-    for (const l of labels) {
-      l.el.classList.toggle('active', l.id === partId);
-    }
+    for (const l of labels) l.el.classList.toggle('active', l.id === partId);
     onSelectPart?.(DEVICE_PARTS[partId]);
+  }
+
+  function setFinish(id) {
+    const found = DEVICE_FINISHES.find((f) => f.id === id);
+    if (!found) return;
+    finishId = found.id;
+    node.setFinish(found);
+    ringTrimMat.color.setHex(found.haloHex);
+    ringTrimMat.emissive.setHex(found.haloHex);
+    leaderMat.color.setHex(found.haloHex);
+    onFinishChange?.(found);
   }
 
   function setExploded(flag) {
@@ -119,12 +147,9 @@ export function createDeviceChapter(mats, { onSelectPart }) {
   }
 
   function setLabelsVisible(visible) {
-    for (const l of labels) {
-      l.obj.visible = visible;
-    }
+    for (const l of labels) l.obj.visible = visible;
   }
 
-  // Initialize default selection
   selectPart('esp32');
   setLabelsVisible(false);
 
@@ -132,15 +157,11 @@ export function createDeviceChapter(mats, { onSelectPart }) {
   const vB = new THREE.Vector3();
 
   function update(dt, calm) {
+    elapsed += dt;
     const target = exploded ? 1 : 0;
-    if (calm) {
-      explodeAmount = target;
-    } else {
-      explodeAmount += (target - explodeAmount) * Math.min(1, dt * 6.5);
-    }
+    explodeAmount = calm ? target : explodeAmount + (target - explodeAmount) * Math.min(1, dt * 6.5);
     node.setExplode(explodeAmount);
 
-    // Update dashed leader lines when exploded
     leaderMat.opacity = Math.max(0, (explodeAmount - 0.05) * 0.85);
     if (leaderMat.opacity > 0.02) {
       const attr = leaderGeo.attributes.position;
@@ -155,8 +176,9 @@ export function createDeviceChapter(mats, { onSelectPart }) {
       leaderLines.computeLineDistances();
     }
 
+    // Gentle studio breathing sway (keeps peripheral labels non-overlapping)
     if (!calm) {
-      node.group.rotation.y += dt * 0.14;
+      node.group.rotation.y = -0.32 + Math.sin(elapsed * 0.45) * 0.16;
     }
   }
 
@@ -171,11 +193,12 @@ export function createDeviceChapter(mats, { onSelectPart }) {
   return {
     group,
     selectPart,
+    setFinish,
     setExploded,
     setXray,
     setLabelsVisible,
     getInteractiveMeshes,
-    getState: () => ({ exploded, xray, selectedId }),
+    getState: () => ({ exploded, xray, finishId, selectedId }),
     update,
   };
 }
