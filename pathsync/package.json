@@ -1,0 +1,7 @@
+{
+  "name": "pathsync",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs", "start": "node serve.mjs", "evidence": "node tools/evidence.mjs", "test": "node --test test/engine.test.mjs" },
+  "devDependencies": { "@fontsource-variable/source-sans-3": "^5.2.5", "@fontsource-variable/source-serif-4": "^5.2.5", "esbuild": "^0.28.2", "three": "^0.187.0" }
+}

@@ -1,0 +1,2 @@
+{ "name": "lake-reservoir", "private": true, "type": "module", "scripts": { "build": "node build.mjs" },
+  "devDependencies": { "@fontsource/funnel-display": "^5.2.0", "@fontsource/funnel-sans": "^5.2.0", "esbuild": "0.28.2", "three": "0.187.0" } }

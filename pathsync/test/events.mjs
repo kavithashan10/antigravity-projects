@@ -1,0 +1,6 @@
+import { readFileSync } from 'node:fs'; import { City } from '../src/engine/city.js'; import { Trip } from '../src/engine/trip.js';
+const city = new City(JSON.parse(readFileSync(new URL('../data/city.json', import.meta.url))));
+const scen = { block: (t) => t.event('block', { link: B }), dark: (t) => t.event('dark', { node: D }), cut: (t) => t.event('cut') }; let B, D;
+for (const [n, from] of [['palpannai', 91], ['chathiram', 41]]) for (const [name, ev] of Object.entries(scen)) { const row = { n, name }; let log;
+  for (const mode of ['none', 'signal', 'pathsync']) { const ts = []; for (let s = 1; s <= 5; s++) { const t = new Trip(city, { seed: s, from, dest: 73, traffic: 'normal', mode }); let k = t.amb.route.length >> 1; B = t.amb.route[k]; D = t.amb.route.map((l) => city.links[l].b).find((x, i) => i >= k - 1 && city.nodes[x].signal); while (t.t < 45) t.step(); ev(t); t.run(1500); ts.push(Math.round(t.amb.time ?? 9999)); if (s === 1 && mode === 'pathsync') log = t.ctl.log; } row[mode] = ts.join(' '); }
+  console.log(JSON.stringify(row)); if (n === 'palpannai') console.log(log.slice(0, 40).map((x) => '   ' + (x.t | 0) + 's [' + x.kind + '] ' + x.text + ' @ ' + x.where).join('\n')); }

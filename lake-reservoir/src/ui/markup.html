@@ -1,0 +1,90 @@
+<div class="scroll-track" id="scroll-track" aria-hidden="true">
+  <section data-scene="lake" style="height: 130vh;"></section>
+  <section data-scene="cut" style="height: 170vh;"></section>
+  <section data-scene="dig" style="height: 260vh;"></section>
+  <section data-scene="rings" style="height: 260vh;"></section>
+  <section data-scene="rain" style="height: 260vh;"></section>
+  <section data-scene="gravel" style="height: 200vh;"></section>
+  <section data-scene="summer" style="height: 200vh;"></section>
+  <section data-scene="deep" style="height: 220vh;"></section>
+  <section data-scene="whole" style="height: 170vh;"></section>
+</div>
+
+<div class="ui" id="ui">
+  <header class="topbar">
+    <span class="brand">Lake Reservoir</span>
+    <div class="topbar-actions">
+      <button type="button" class="btn btn-reset" id="btn-reset" hidden>Start over</button>
+      <button type="button" class="btn btn-primary" id="btn-explore">Turn the model yourself</button>
+      <button type="button" class="btn btn-primary" id="btn-exit" hidden>Back to the story</button>
+    </div>
+  </header>
+
+  <main class="copy-region" id="copy-region" aria-live="polite" aria-atomic="true"></main>
+
+  <aside class="gauge" id="gauge" aria-label="Depth gauge">
+    <div class="gauge-nums" aria-hidden="true">
+      <span class="gauge-num" style="top: 0%;">0</span>
+      <span class="gauge-num" style="top: 20%;">100</span>
+      <span class="gauge-num" style="top: 40%;">200</span>
+      <span class="gauge-num" style="top: 60%;">300</span>
+      <span class="gauge-num" style="top: 80%;">400</span>
+      <span class="gauge-num" style="top: 100%;">500</span>
+    </div>
+    <div class="gauge-board" id="gauge-board" aria-hidden="true">
+      <div class="gauge-seg is-red is-major"></div>
+      <div class="gauge-seg is-white"></div>
+      <div class="gauge-seg is-red"></div>
+      <div class="gauge-seg is-white"></div>
+      <div class="gauge-seg is-red"></div>
+      <div class="gauge-seg is-white is-major"></div>
+      <div class="gauge-seg is-red"></div>
+      <div class="gauge-seg is-white"></div>
+      <div class="gauge-seg is-red"></div>
+      <div class="gauge-seg is-white"></div>
+      <div class="gauge-seg is-red is-major"></div>
+      <div class="gauge-seg is-white"></div>
+      <div class="gauge-seg is-red"></div>
+      <div class="gauge-seg is-white"></div>
+      <div class="gauge-seg is-red"></div>
+      <div class="gauge-seg is-white is-major"></div>
+      <div class="gauge-seg is-red"></div>
+      <div class="gauge-seg is-white"></div>
+      <div class="gauge-seg is-red"></div>
+      <div class="gauge-seg is-white"></div>
+      <div class="gauge-seg is-red is-major"></div>
+      <div class="gauge-seg is-white"></div>
+      <div class="gauge-seg is-red"></div>
+      <div class="gauge-seg is-white"></div>
+      <div class="gauge-seg is-red"></div>
+      <div class="gauge-water" id="gauge-water" hidden></div>
+    </div>
+    <div class="gauge-marker-track">
+      <div class="gauge-marker" id="gauge-marker">
+        <span class="gauge-tick" aria-hidden="true"></span>
+        <span class="gauge-reading" id="gauge-reading">0 ft</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="labels" id="labels" aria-hidden="true"></div>
+
+  <section class="explore-bar" id="explore-bar" aria-label="Model controls" hidden>
+    <div class="explore-depth">
+      <div class="explore-depth-head">
+        <label class="explore-label" for="core-depth">Core depth</label>
+        <span class="explore-depth-val" id="core-depth-val">500 ft</span>
+      </div>
+      <input class="explore-range" id="core-depth" type="range" min="100" max="500" step="50" value="500" />
+      <span class="explore-stored" id="explore-stored" aria-live="polite"></span>
+    </div>
+    <button type="button" class="btn btn-toggle" id="btn-cut" aria-pressed="false">Open the cut</button>
+  </section>
+</div>
+
+<div class="loader" id="loader" role="progressbar" aria-label="Filling the lake" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <p class="loader-text">Filling the lake</p>
+  <div class="loader-track">
+    <div class="loader-fill" id="loader-fill"></div>
+  </div>
+</div>

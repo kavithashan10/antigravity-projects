@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PathSync control room</title>
+<meta name="claude:search" content="PathSync is a working model of adaptive emergency traffic coordination. Send an ambulance across a 3D scale model of central Tiruchirappalli, watch it predict and clear traffic conflicts, block roads or cut the network, and compare it live with the same trip without coordination. Includes trial results and screens for drivers, signals and hospitals.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"Source Serif 4";src:url(__SERIF__) format("woff2");font-weight:200 900}
+@font-face{font-family:"Source Sans 3";src:url(__SANS__) format("woff2");font-weight:200 900}
+:root{color-scheme:light;--ink:#272525;--soft:#655a69;--plum:#3a1747;--lilac:#f4d4f7;--mist:#faf3fb;--line:#e4d5e8;--mag:#d73ad7;--magt:#a01aa3;--red:#c4202b;--green:#12804c;--blue:#2f6fb7;--och:#a86400;--bar:54px;--L:300px;--R:322px}
+*{box-sizing:border-box;min-width:0}html{height:100%;scroll-padding-top:70px}
+body{margin:0;height:100%;font:16px/1.45 "Source Sans 3",system-ui,sans-serif;color:var(--ink);background:#ecd3f1;font-variant-numeric:tabular-nums}
+h1,h2,h3,.serif{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.15;margin:0;letter-spacing:-.01em}
+p{margin:0}button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+[hidden]{display:none!important}
+header{position:fixed;inset:0 0 auto;height:var(--bar);z-index:30;background:var(--plum);color:#fff;display:flex;align-items:center;gap:22px;padding:0 18px}
+.brand{display:flex;align-items:baseline;gap:12px;white-space:nowrap}.brand b{font:600 23px "Source Serif 4",serif;letter-spacing:-.02em}.brand span{font-size:14px;color:#e6cdea}
+nav{display:flex;gap:2px;height:100%;margin-left:auto}nav a{color:#ecd9ef;text-decoration:none;padding:0 14px;display:flex;align-items:center;font-weight:500;white-space:nowrap}nav a:hover{color:#fff;background:#4d265b}nav a[aria-current]{color:var(--plum);background:var(--lilac);font-weight:600}
+#live{position:fixed;inset:var(--bar) 0 0;overflow:hidden}#stage{position:absolute;inset:0}canvas#c{width:100%;height:100%;display:block;touch-action:none}
+.panel{position:absolute;top:12px;bottom:12px;background:#fff;border-radius:12px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 1px 0 #cdb3d4,0 12px 30px -14px rgba(58,23,71,.45)}
+#left{left:12px;width:var(--L);bottom:auto;max-height:calc(100% - 24px)}#right{right:12px;width:var(--R)}
+.body{padding:12px 16px 14px;overflow:auto;scrollbar-width:thin;scrollbar-color:#cdb9d3 transparent;overscroll-behavior:contain;display:grid;gap:9px;align-content:start}
+.body h2{font-size:21px}.note{color:var(--soft);font-size:14px;line-height:1.35}
+label,.lab{display:grid;gap:4px;font-size:14px;color:var(--soft);font-weight:500}
+select{height:36px;border:1px solid #cdb9d3;border-radius:8px;background:#fff;padding:0 10px;width:100%;font-size:16px;color:var(--ink)}
+.seg{display:flex;border:1px solid #cdb9d3;border-radius:8px;overflow:hidden}.seg button{flex:1;border:0;background:#fff;height:36px;font-size:15px;padding:0 4px;border-left:1px solid var(--line)}.seg button:first-child{border-left:0}.seg button[aria-pressed=true]{background:var(--plum);color:#fff;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--magt);height:22px;margin:0}
+.go{border:0;border-radius:8px;height:42px;font-weight:600;font-size:17px;background:var(--magt);color:#fff;width:100%}.go:hover{background:#86128a}.alt{border:1px solid var(--magt);color:var(--magt);background:#fff;border-radius:8px;height:40px;font-weight:600;width:100%}.alt:hover{background:var(--mist)}
+button:disabled{opacity:.45;cursor:default}
+.pts{list-style:none;margin:0;padding:0;display:grid;gap:0}.pts li{display:grid;grid-template-columns:54px 1fr;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.pts li:first-child{border-top:0;padding-top:2px}.pts .one{display:block;color:var(--soft)}.pts .d{font-weight:600;font-size:15px;color:var(--soft)}.pts b{display:block;font-weight:600;line-height:1.2}.pts .w{font-size:14px;color:var(--soft);line-height:1.3}.pts .a{font-size:14px;color:var(--magt);font-weight:600;line-height:1.3}
+.break{display:grid;grid-template-columns:1fr 1fr;gap:6px}.break button{border:1px solid #d9a9ad;background:#fff;color:var(--red);font-weight:600;border-radius:8px;height:36px;font-size:14px;padding:0 4px}.break button:hover:not(:disabled){background:#fdf0f0}
+.loop{display:grid;gap:0;margin:0}.loop div{display:grid;grid-template-columns:92px 1fr;gap:8px;padding:3.5px 0;font-size:14.5px;line-height:1.3}.loop dt{font-weight:600;color:var(--plum)}.loop dd{margin:0;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sec{border-top:1px solid var(--line);padding-top:11px;display:grid;gap:8px}.sec h3{font-size:17px}
+#opts{display:grid;gap:6px}.opt{display:grid;grid-template-columns:112px 1fr 38px;gap:8px;align-items:center;font-size:14.5px;line-height:1.2}.opt i{height:12px;border-radius:0 4px 4px 0;background:#c9b6cf;display:block;min-width:2px}.opt.on{font-weight:600}.opt.on i{background:var(--mag)}.opt span:last-child{text-align:right}
+#log{list-style:none;margin:0;padding:0;font-size:14px;line-height:1.3;display:grid;gap:7px}#log li{display:grid;grid-template-columns:36px 1fr;gap:8px}#log time{color:var(--soft)}#log .fault b{color:var(--red)}#log .decide b,#log .reassess b{color:var(--magt)}#log b{font-weight:600}#log span{color:var(--soft)}
+#race{position:absolute;left:calc(var(--L) + 24px);right:calc(var(--R) + 24px);bottom:12px;background:#fff;border-radius:12px;padding:10px 16px 12px;box-shadow:0 1px 0 #cdb3d4,0 12px 30px -14px rgba(58,23,71,.45)}
+.lane{display:grid;grid-template-columns:132px 1fr 56px;gap:12px;align-items:center;height:27px;font-size:15px}.lane b{font-weight:600}.trk{height:8px;border-radius:8px;background:#eee3f0;position:relative}.trk i{position:absolute;inset:0 auto 0 0;border-radius:8px;background:#8d7897}.trk u{position:absolute;top:50%;width:26px;height:16px;margin:-8px 0 0 -22px;border-radius:4px;background:#6d5a77;border:2px solid #fff}.lane.ps .trk i{background:var(--mag)}.lane.ps .trk u{background:var(--magt)}.lane span{text-align:right;font-weight:600}
+.racehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:4px}.racehead strong{font:600 18px/1.2 "Source Serif 4",serif}.speed{display:flex;gap:4px;align-items:center;font-size:14px;color:var(--soft);flex:none}.speed button{border:1px solid #cdb9d3;background:#fff;border-radius:7px;height:30px;min-width:38px;padding:0 8px;font-weight:600;color:var(--ink)}.speed button[aria-pressed=true]{background:var(--plum);border-color:var(--plum);color:#fff}
+#tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}.tag{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform}.tag>span{display:block;transform:translate(-50%,-100%);font-size:14px;line-height:1.2;padding:4px 9px;border-radius:7px;background:#fff;color:var(--ink);font-weight:600;box-shadow:0 2px 8px rgba(58,23,71,.28)}.tag.ps>span{background:var(--magt);color:#fff;font-size:15px}.tag.gh>span{background:#6d5a77;color:#fff}.tag.ho>span{background:var(--red);color:#fff}.tag.pl>span{background:none;box-shadow:none;color:var(--plum);padding:0;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff,0 0 6px #fff}.tag.cf>span{border:2px solid var(--mag);font-weight:500}.tag.cf b{display:block;color:var(--magt)}
+#views{position:absolute;right:calc(var(--R) + 24px);top:12px;display:flex;gap:6px}#views button{border:0;background:#fff;border-radius:8px;height:36px;padding:0 13px;font-weight:600;font-size:15px;box-shadow:0 1px 0 #cdb3d4}#views button[aria-pressed=true]{background:var(--plum);color:#fff}
+#cap{position:absolute;left:calc(var(--L) + 24px);top:12px;max-width:min(430px,calc(100% - var(--L) - var(--R) - 330px));background:var(--plum);color:#fff;border-radius:12px;padding:12px 16px}#cap h3{font-size:19px;margin-bottom:3px}#cap p{font-size:15px;color:#f0deF3}#cap ol{display:flex;gap:5px;list-style:none;padding:0;margin:9px 0 0}#cap ol li{height:5px;flex:1;border-radius:5px;background:#6d4a7a}#cap ol li.on{background:var(--mag)}
+#key{position:absolute;left:calc(var(--L) + 24px);bottom:12px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;background:rgba(255,255,255,.88);padding:6px 12px;border-radius:8px}#key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid rgba(58,23,71,.35)}
+#credit{position:absolute;right:calc(var(--R) + 24px);bottom:14px;font-size:13px;color:var(--plum)}#credit a{color:inherit}
+#done{position:absolute;inset:0;display:grid;place-items:center;background:rgba(58,23,71,.38);z-index:10;padding:14px}.card{background:#fff;border-radius:16px;max-width:720px;width:100%;max-height:100%;overflow:auto;padding:24px 28px}.card h2{font-size:32px}.card>p{margin-top:6px}.res{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;margin:16px 0 18px}.res div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:8px 0}.res dt{color:var(--soft)}.res dd{margin:0;font-weight:600;text-align:right}.row{display:flex;gap:10px;flex-wrap:wrap}.row button{width:auto;padding:0 20px;flex:1}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:#ecd3f1;z-index:20;font:600 22px "Source Serif 4",serif;color:var(--plum)}
+main#screens{padding-top:calc(var(--bar) + 20px)}#screens .wrap{gap:18px}#screens h1{font-size:30px;max-width:none}#screens .lead{margin-top:4px;font-size:17px}main.doc{position:relative;min-height:100%;padding:calc(var(--bar) + 34px) 24px 40px;background:#fff}.wrap{max-width:1180px;margin:0 auto;display:grid;gap:40px}.wrap h1{font-size:clamp(30px,3.4vw,44px);max-width:21em;text-wrap:balance}.wrap h2{font-size:26px;margin-bottom:8px}.lead{font-size:18px;max-width:66ch;color:#47404a;margin-top:12px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}
+.chart svg{width:100%;display:block;overflow:visible}.chart text{font:14px "Source Sans 3",sans-serif;fill:#655a69}.chart .h{fill:#272525;font-weight:600}.chart h3{font-size:18px;margin-bottom:2px}
+.keyrow{display:flex;gap:6px 20px;flex-wrap:wrap;font-size:15px;margin:10px 0 14px}.keyrow i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px 14px 10px 0;border-top:1px solid var(--line);vertical-align:top}th{font-weight:600;color:var(--soft);font-size:15px;border-top:0}td.n,th.n{text-align:right}tr.hl td{background:var(--lilac)}tr.hl td:first-child{padding-left:12px}.scroll{overflow-x:auto}
+#tip{position:fixed;z-index:50;background:var(--plum);color:#fff;padding:6px 10px;border-radius:7px;font-size:14px;pointer-events:none;max-width:260px}
+.trybox{background:var(--mist);border-radius:14px;padding:22px 24px;display:grid;gap:16px}.ctl{display:grid;grid-template-columns:1.2fr 1.2fr 1fr auto;gap:14px;align-items:end}
+.dev{border-radius:16px;padding:18px 18px 20px;min-height:330px;display:flex;flex-direction:column;gap:10px}.dev h2{font-size:18px;margin:0;font-family:"Source Sans 3"}.dev .big{font:600 34px/1.1 "Source Serif 4",serif}.dev .mid{font-size:17px;line-height:1.35}.dev .ft{margin-top:auto;font-size:15px;opacity:.85}
+.d1{background:var(--plum);color:#fff}.d2{background:#eee3f0;transition:background .3s}.d2.hot{background:var(--mag);color:#fff}.d3{background:#fff;border:1.5px solid var(--line)}.d4{background:var(--lilac)}.sig{display:grid;gap:0;font-size:15px}.sig div{display:grid;grid-template-columns:14px 1fr auto;gap:9px;align-items:center;padding:7px 0;border-top:1px solid var(--line);line-height:1.2}.sig i{width:13px;height:13px;border-radius:50%}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 32px;list-style:none;padding:0;margin:8px 0 0}.steps h3{font-size:20px;color:var(--magt);margin-bottom:4px}
+ul.plain{margin:8px 0 0;padding-left:20px;display:grid;gap:8px;max-width:72ch}
+@media(max-width:1100px){:root{--L:270px;--R:286px}.brand span{display:none}.g4{grid-template-columns:1fr 1fr}.opt{grid-template-columns:100px 1fr 34px}#views button{padding:0 9px}}
+@media(max-width:820px){header{padding:0 12px;gap:10px}.brand,nav a{flex:none}nav{overflow-x:auto;margin-left:0;scrollbar-width:none}nav a{padding:0 10px;font-size:15px}.brand b{font-size:19px}#live{position:relative;inset:auto;padding-top:var(--bar);overflow:visible}#stage{position:sticky;top:var(--bar);height:46vh;z-index:5;inset:auto}.panel,#race{position:relative;inset:auto!important;width:auto!important;max-height:none!important;margin:10px 10px 0}#race{z-index:1}#key,#credit{left:8px;right:8px;bottom:6px;font-size:13px}#key{display:none}#credit{right:auto}#views{right:8px;top:8px}#cap{left:8px;top:52px;max-width:none;right:8px;padding:8px 12px}#done{position:fixed;z-index:40}.res,.g2,.g4,.steps,.ctl{grid-template-columns:1fr}.lane{grid-template-columns:104px 1fr 46px}.racehead{flex-wrap:wrap}.card{padding:18px}.tag.pl{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="brand"><b>PathSync</b><span>Adaptive emergency traffic coordination</span></div>
+<nav aria-label="Sections"><a href="#live">Live control</a><a href="#screens">User screens</a><a href="#evidence">Evidence</a><a href="#how">How it works</a></nav></header>
+
+<section id="live" aria-label="Live control">
+  <div id="stage"><canvas id="c" aria-label="3D model of central Tiruchirappalli with live traffic"></canvas><div id="tags"></div>
+    <div id="views"><button data-cam="follow" id="vf" disabled>Follow</button><button data-cam="close" id="vc" disabled>Close up</button><button data-cam="overview" aria-pressed="true">Whole city</button></div>
+    <div id="cap" hidden><h3></h3><p></p><ol><li></li><li></li><li></li><li></li><li></li></ol></div>
+    <div id="key"><span><i style="background:#fbf6fd"></i>Moving</span><span><i style="background:#ffab2e"></i>Stopped</span><span><i style="background:#c9b2ff"></i>Connected vehicle</span><span><i style="background:#d73ad7"></i>Alerted by PathSync</span></div>
+    <div id="credit"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div>
+  </div>
+  <aside class="panel" id="left"><div class="body" id="setup">
+      <h2>Send an ambulance</h2>
+      <label>Pick up from<select id="from"></select></label>
+      <label>Take to<select id="dest"></select></label>
+      <div class="lab"><span>Traffic</span><div class="seg" id="traffic"><button data-v="light">Light</button><button data-v="normal" aria-pressed="true">Normal</button><button data-v="heavy">Heavy</button></div></div>
+      <label><span>Connected vehicles: <b id="vv">35%</b></span><input type="range" id="v2x" min="0" max="100" step="5" value="35"></label>
+      <label>Race against the same trip with<select id="rival"><option value="none">No coordination</option><option value="signal">Signal priority only</option><option value="alert">Vehicle alerts only</option></select></label>
+      <button class="go" id="start">Dispatch ambulance</button><button class="alt" id="demo">Play guided demo</button>
+    </div>
+    <div class="body" id="ahead" hidden><h2>Ahead on this route</h2><ul class="pts" id="pts"></ul>
+      <div class="sec"><h3>Disrupt this trip</h3><div class="break"><button data-ev="block">Block the road</button><button data-ev="dark">Fail a signal</button><button data-ev="surge">Add traffic</button><button data-ev="cut">Cut the network</button></div></div>
+      <button class="alt" id="stop">End trip</button></div></aside>
+  <aside class="panel" id="right"><div class="body">
+      <h2>What PathSync is doing</h2><dl class="loop" id="loop"></dl>
+      <div class="sec"><h3 id="opth">Choosing the action</h3><div id="opts"></div></div>
+      <div class="sec"><h3>Activity</h3><ul id="log" aria-live="off"></ul></div></div></aside>
+  <div id="race" hidden><div class="racehead"><strong id="lead"></strong><div class="speed" id="speed"><span>Speed</span><button data-s="0" aria-label="Pause">Pause</button><button data-s="1">1×</button><button data-s="4">4×</button><button data-s="10">10×</button></div></div>
+    <div class="lane ps"><b>PathSync</b><div class="trk"><i></i><u></u></div><span></span></div><div class="lane gh"><b id="rname">No coordination</b><div class="trk"><i></i><u></u></div><span></span></div></div>
+  <div id="done" hidden role="dialog" aria-modal="true" aria-labelledby="dh"><div class="card"><h2 id="dh"></h2><p id="dp"></p><dl class="res" id="dres"></dl><div class="row"><button class="go" id="again">New trip</button><button class="alt" id="toev">See all trials</button></div></div></div>
+  <div id="load">Building Tiruchirappalli</div>
+</section>
+
+<main class="doc" id="screens" hidden><div class="wrap"><div><h1>One decision, shown to the four people who need it</h1><p class="lead" id="scrnote"></p></div>
+  <div class="g4"><section class="dev d1" id="s1"><h2>Ambulance driver</h2></section><section class="dev d2" id="s2"><h2>Driver of a connected vehicle</h2></section><section class="dev d3" id="s3"><h2>Traffic control centre</h2></section><section class="dev d4" id="s4"><h2>Hospital and dispatch</h2></section></div></div></main>
+
+<main class="doc" id="evidence" hidden><div class="wrap"><div><h1 id="evh"></h1><p class="lead" id="evp"></p></div>
+  <section><h2>Journey time saved compared with no coordination</h2><div class="keyrow" id="evkey"></div><div class="g2" id="evcharts"></div><p class="note" style="margin-top:12px">Each dot is one trip. All systems faced the same vehicles, queues and signal timing in that trip. The line marks the middle result.</p></section>
+  <section class="g2"><div class="chart"><h2>It helps before many vehicles are connected</h2><div id="v2xc"></div></div><div><h2>Measured on every PathSync trip</h2><table id="mt"></table></div></section>
+  <section class="trybox"><div><h2>Run your own trials</h2><p>Fresh random traffic, calculated on this computer.</p></div><div class="ctl"><label>Pick up from<select id="tf"></select></label><label>Traffic<select id="tt"><option value="light">Light</option><option value="normal" selected>Normal</option><option value="heavy">Heavy</option></select></label><label>Trials<select id="tn"><option>5</option><option selected>10</option><option>20</option></select></label><button class="go" id="trun" style="padding:0 22px">Run trials</button></div><div class="chart" id="tout" aria-live="polite"></div></section>
+  <section><h2>The numbers</h2><div class="scroll"><table id="evt"></table></div></section></div></main>
+
+<main class="doc" id="how" hidden><div class="wrap"><div><h1>It looks ahead, chooses one fitting action for each problem, then checks again every half second</h1></div>
+  <ol class="steps"><li><h3>Locate</h3><p>Reads the ambulance position, the remaining route and live traffic for the next 1.5 km.</p></li><li><h3>Predict</h3><p>Forecasts the queue at each junction at the second the ambulance will get there, using the signal's own timing.</p></li><li><h3>Analyse</h3><p>Names the problem: signal queue, crossing traffic, slow traffic, failed signal or blocked road.</p></li><li><h3>Decide</h3><p>Estimates the delay left after each possible action, adds the cost to other road users, and takes the best.</p></li><li><h3>Coordinate</h3><p>Messages only the signals and vehicles involved. Each message is confirmed, and retried if lost.</p></li><li><h3>Reassess</h3><p>Repeats the whole loop. If the situation has changed, the action changes with it.</p></li></ol>
+  <section><h2>When each action is used</h2><div class="scroll"><table><tr><th>Action</th><th>Chosen when</th><th>What happens</th></tr><tr><td><b>Signal priority</b></td><td>A queue will still be waiting at a working signal</td><td>The signal turns green early enough for the queue to clear, always through yellow and all-red</td></tr><tr><td><b>Targeted alert</b></td><td>Vehicles are moving slowly and some are connected</td><td>Only vehicles just ahead are asked to move left</td></tr><tr><td><b>Early coordination</b></td><td>The junction has no signal, or the signal has failed</td><td>Side roads are held by roadside signs, connected vehicles and police handsets</td></tr><tr><td><b>Route adaptation</b></td><td>A road is blocked, or another way is clearly faster</td><td>A new route is sent before the ambulance reaches the problem</td></tr></table></div></section>
+  <section><h2>What it adds to systems that exist today</h2><div class="scroll"><table id="cmp"><tr><th>System</th><th>Predicts conflicts</th><th>Chooses the action</th><th>Works away from signals</th><th>Adapts during the trip</th></tr><tr><td>GPS routing</td><td>No</td><td>No</td><td>Route only</td><td>Route only</td></tr><tr><td>Signal priority</td><td>No, acts on arrival</td><td>No</td><td>No</td><td>No</td></tr><tr><td>Vehicle alerts</td><td>No</td><td>No</td><td>Yes</td><td>No</td></tr><tr class="hl"><td><b>PathSync</b></td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr></table></div></section>
+  <section class="g2"><div><h2>What is real in this model</h2><ul class="plain"><li>The roads, junction positions and building outlines come from OpenStreetMap.</li><li>Every vehicle follows the one in front using the Intelligent Driver Model, a standard traffic model. Queues form by themselves.</li><li>The decision engine runs live. Nothing on the Live control page is pre-recorded.</li><li>Heavy traffic settles at about 17 km/h on main roads, inside the 11 to 20 km/h reported for the city's peak hours.</li></ul></div><div><h2>What is assumed</h2><ul class="plain"><li>Traffic is simulated. No live city feed, signal controller or vehicle is connected yet.</li><li>The map lists few signals, so major junctions are assumed to have one. Timings are typical values.</li><li>Most building heights are estimated.</li><li>Driver reactions to sirens and alerts are estimates. A field pilot has to measure them.</li><li>Time savings are simulation results, not a promise for real roads.</li></ul></div></section>
+  <p class="note">Aegis Mobility, Tiruchirappalli. Sarvesh G, Kavi S, Nikhil S and Yathin M. Mentor: Manikyam Reddy C. Map data © OpenStreetMap contributors.</p></div></main>
+<div id="tip" hidden></div>
+<script type="module">__JS__</script>
+</body></html>

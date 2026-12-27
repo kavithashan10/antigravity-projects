@@ -1,0 +1,4 @@
+// Quick check of how results change with the share of connected vehicles
+import { readFileSync } from 'node:fs'; import { City } from '../src/engine/city.js'; import { Trip } from '../src/engine/trip.js';
+const city = new City(JSON.parse(readFileSync(new URL('../data/city.json', import.meta.url)))), med = (a) => a.sort((x, y) => x - y)[a.length >> 1], mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+for (const v2x of [0, 0.35, 0.7, 1]) { const R = { alert: [], pathsync: [] }; for (const from of [91, 41, 38]) for (let s = 301; s <= 306; s++) { const world = Trip.settle(city, { seed: s, traffic: 'heavy', v2x }); for (const m in R) R[m].push(new Trip(city, { seed: s, from, dest: 73, mode: m, world }).run()); } console.log(v2x, Object.entries(R).map(([m, a]) => `${m} mean ${mean(a).toFixed(0)} median ${med(a).toFixed(0)}`).join('  ')); }
